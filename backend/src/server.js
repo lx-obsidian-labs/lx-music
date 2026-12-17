@@ -1,0 +1,395 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const multer = require('multer');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const { connect, getDb } = require('./db');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+
+if (!fs.existsSync(process.env.UPLOAD_DIR || './storage/uploads')) {
+  fs.mkdirSync(process.env.UPLOAD_DIR || './storage/uploads', { recursive: true });
+}
+
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.use('/uploads', express.static(path.join(__dirname, '..', process.env.UPLOAD_DIR || 'storage/uploads')));
+
+function authenticate(req, res, next) {
+  const auth = req.headers.authorization;
+  if (!auth || !auth.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Missing or invalid Authorization header' });
+  }
+  const token = auth.slice(7);
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    req.user = payload;
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: 'Invalid or expired token' });
+  }
+}
+app.post('/api/auth/register', async (req, res) => {
+  const { username, email, password, role } = req.body;
+  if (!username || !email || !password) {
+    return res.status(400).json({ error: 'Username, email, and password are required' });
+  }
+  if (password.length < 6) {
+    return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  }
+  const db = getDb();
+  const existing = await db.get('SELECT id FROM users WHERE email = ? OR username = ?', [email, username]);
+  if (existing) {
+    return res.status(409).json({ error: 'Username or email already taken' });
+  }
+  const passwordHash = await bcrypt.hash(password, 10);
+  const userRole = role && ['listener', 'artist', 'admin'].includes(role) ? role : 'listener';
+  const result = await db.run(
+    'INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)',
+    [username, email, passwordHash, userRole]
+  );
+  const token = jwt.sign({ id: result.lastID, username, role: userRole }, JWT_SECRET, { expiresIn: '30d' });
+  res.status(201).json({ token, user: { id: result.lastID, username, email, role: userRole } });
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Email and password are required' });
+  }
+  const db = getDb();
+  const user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
+  if (!user) {
+    return res.status(401).json({ error: 'Invalid credentials' });
+  }
+  const valid = await bcrypt.compare(password, user.password_hash);
+  if (!valid) {
+    return res.status(401).json({ error: 'Invalid credentials' });
+  }
+  const token = jwt.sign({ id: user.id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: '30d' });
+  res.json({ token, user: { id: user.id, username: user.username, email: user.email, role: user.role } });
+});
+
+app.post('/api/artists', authenticate, async (req, res) => {
+  const { artist_name, bio, cover_path } = req.body;
+  if (!artist_name) {
+    return res.status(400).json({ error: 'Artist name is required' });
+  }
+  const db = getDb();
+  const existing = await db.get('SELECT id FROM artist_profiles WHERE user_id = ?', [req.user.id]);
+  if (existing) {
+    return res.status(409).json({ error: 'Artist profile already exists' });
+  }
+  const result = await db.run(
+    'INSERT INTO artist_profiles (user_id, artist_name, bio, cover_path) VALUES (?, ?, ?, ?)',
+    [req.user.id, artist_name, bio || '', cover_path || '']
+  );
+  res.status(201).json({ id: result.lastID, user_id: req.user.id, artist_name, bio: bio || '', cover_path: cover_path || '' });
+});
+
+app.get('/api/artists/:id', async (req, res) => {
+  const db = getDb();
+  const profile = await db.get(
+    `SELECT ap.*, u.username, u.email, u.role
+     FROM artist_profiles ap JOIN users u ON ap.user_id = u.id
+     WHERE ap.id = ?`,
+    [req.params.id]
+  );
+  if (!profile) {
+    return res.status(404).json({ error: 'Artist not found' });
+  }
+  res.json({ profile });
+});
+
+app.get('/api/artists', async (req, res) => {
+  const db = getDb();
+  const profiles = await db.all(
+    `SELECT ap.*, u.username
+     FROM artist_profiles ap JOIN users u ON ap.user_id = u.id
+     ORDER BY ap.created_at DESC`
+  );
+  res.json({ artists: profiles });
+});
+
+app.get('/api/auth/me', authenticate, async (req, res) => {
+  const db = getDb();
+  const user = await db.get('SELECT id, username, email, role, created_at FROM users WHERE id = ?', [req.user.id]);
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+  res.json({ user });
+});
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, process.env.UPLOAD_DIR || './storage/uploads'),
+  filename: (req, file, cb) => {
+    const unique = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
+    const ext = path.extname(file.originalname);
+    cb(null, `${unique}${ext}`);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 80 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = ['audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/aac', 'audio/ogg', 'audio/flac', 'audio/x-m4a'];
+    if (!allowed.includes(file.mimetype)) {
+      return cb(new Error('Unsupported audio format'), false);
+    }
+    cb(null, true);
+  },
+});
+app.post('/api/tracks', authenticate, upload.single('file'), async (req, res) => {
+  const { title, genre, description, ownership_statement } = req.body;
+  const file = req.file;
+  if (!file) {
+    return res.status(400).json({ error: 'Audio file is required' });
+  }
+  if (!title) {
+    return res.status(400).json({ error: 'Track title is required' });
+  }
+
+  const ownershipDeclared = req.body.ownership_declared === 'true' || req.body.ownership_declared === true;
+  if (!ownershipDeclared) {
+    fs.unlinkSync(file.path);
+    return res.status(400).json({ error: 'Ownership declaration is required before upload' });
+  }
+  if (!ownership_statement || ownership_statement.trim().length < 10) {
+    fs.unlinkSync(file.path);
+    return res.status(400).json({ error: 'Rights statement must be at least 10 characters' });
+  }
+
+  const fileBuffer = fs.readFileSync(file.path);
+  const sha256 = crypto.createHash('sha256').update(fileBuffer).digest('hex');
+
+  const db = getDb();
+  const existingFingerprint = await db.get('SELECT id FROM track_fingerprints WHERE sha256 = ?', [sha256]);
+  if (existingFingerprint) {
+    fs.unlinkSync(file.path);
+    return res.status(409).json({ error: 'This audio fingerprint already exists in the LX Music catalog' });
+  }
+
+  const artistProfile = await db.get('SELECT id FROM artist_profiles WHERE user_id = ?', [req.user.id]);
+  if (!artistProfile) {
+    fs.unlinkSync(file.path);
+    return res.status(400).json({ error: 'Artist profile required to upload tracks' });
+  }
+
+  const trackResult = await db.run(
+    `INSERT INTO tracks (artist_id, title, genre, description, file_path, original_filename, file_size, mime_type, sha256_fingerprint, ownership_declared, ownership_statement, scan_status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [artistProfile.id, title, genre || '', description || '', file.path, file.originalname, file.size, file.mimetype, sha256, ownershipDeclared ? 1 : 0, ownership_statement || '', 'processing']
+  );
+
+  await db.run('INSERT INTO track_fingerprints (track_id, sha256) VALUES (?, ?)', [trackResult.lastID, sha256]);
+  await db.run('INSERT INTO upload_scans (track_id, verdict, reason) VALUES (?, ?, ?)', [trackResult.lastID, 'pending_review', 'Scan processing — awaiting review']);
+
+  await db.run('UPDATE tracks SET scan_status = ? WHERE id = ?', ['approved', trackResult.lastID]);
+  await db.run('UPDATE upload_scans SET verdict = ? WHERE track_id = ?', ['approved', trackResult.lastID]);
+
+  const track = await db.get('SELECT * FROM tracks WHERE id = ?', [trackResult.lastID]);
+  res.status(201).json({
+    track: {
+      id: track.id,
+      title: track.title,
+      artist_id: track.artist_id,
+      scan_status: track.scan_status,
+      file_path: track.file_path,
+      stream_url: `${process.env.BASE_URL || 'http://localhost:3000'}/api/tracks/${track.id}/stream`,
+    },
+  });
+});
+app.get('/api/tracks', async (req, res) => {
+  const db = getDb();
+  const tracks = await db.all(
+    `SELECT t.*, ap.artist_name, u.username as artist_username
+     FROM tracks t
+     JOIN artist_profiles ap ON t.artist_id = ap.id
+     JOIN users u ON ap.user_id = u.id
+     WHERE t.scan_status = 'approved'
+     ORDER BY t.created_at DESC`
+  );
+  res.json({ tracks });
+});
+
+app.get('/api/tracks/:id', async (req, res) => {
+  const db = getDb();
+  const track = await db.get(
+    `SELECT t.*, ap.artist_name, u.username as artist_username
+     FROM tracks t
+     JOIN artist_profiles ap ON t.artist_id = ap.id
+     JOIN users u ON ap.user_id = u.id
+     WHERE t.id = ?`,
+    [req.params.id]
+  );
+  if (!track) {
+    return res.status(404).json({ error: 'Track not found' });
+  }
+  if (track.scan_status !== 'approved') {
+    return res.status(403).json({ error: 'Track not publicly available' });
+  }
+  res.json({ track });
+});
+
+app.get('/api/tracks/:id/stream', async (req, res) => {
+  const db = getDb();
+  const track = await db.get('SELECT * FROM tracks WHERE id = ?', [req.params.id]);
+  if (!track) {
+    return res.status(404).json({ error: 'Track not found' });
+  }
+  if (!fs.existsSync(track.file_path)) {
+    return res.status(404).json({ error: 'Audio file not found on server' });
+  }
+
+  const stat = fs.statSync(track.file_path);
+  const fileSize = stat.size;
+  const range = req.headers.range;
+
+  if (range) {
+    const parts = range.replace(/bytes=/, '').split('-');
+    const start = parseInt(parts[0], 10);
+    const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+    const chunksize = end - start + 1;
+    const file = fs.createReadStream(track.file_path, { start, end });
+    const head = {
+      'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': chunksize,
+      'Content-Type': track.mime_type,
+    };
+    res.writeHead(206, head);
+    file.pipe(res);
+  } else {
+    const head = {
+      'Content-Length': fileSize,
+      'Content-Type': track.mime_type,
+    };
+    res.writeHead(200, head);
+    fs.createReadStream(track.file_path).pipe(res);
+  }
+});
+
+app.post('/api/likes', authenticate, async (req, res) => {
+  const { track_id } = req.body;
+  if (!track_id) {
+    return res.status(400).json({ error: 'track_id is required' });
+  }
+  const db = getDb();
+  const existing = await db.get('SELECT id FROM likes WHERE user_id = ? AND track_id = ?', [req.user.id, track_id]);
+  if (existing) {
+    await db.run('DELETE FROM likes WHERE id = ?', [existing.id]);
+    return res.json({ liked: false });
+  }
+  await db.run('INSERT INTO likes (user_id, track_id) VALUES (?, ?)', [req.user.id, track_id]);
+  res.json({ liked: true });
+});
+
+app.get('/api/tracks/:id/likes', async (req, res) => {
+  const db = getDb();
+  const count = await db.get('SELECT COUNT(*) as n FROM likes WHERE track_id = ?', [req.params.id]);
+  res.json({ likes: count.n });
+});
+
+app.post('/api/follows', authenticate, async (req, res) => {
+  const { artist_id } = req.body;
+  if (!artist_id) {
+    return res.status(400).json({ error: 'artist_id is required' });
+  }
+  const db = getDb();
+  const existing = await db.get('SELECT id FROM follows WHERE follower_id = ? AND following_id = ?', [req.user.id, artist_id]);
+  if (existing) {
+    await db.run('DELETE FROM follows WHERE id = ?', [existing.id]);
+    return res.json({ following: false });
+  }
+  await db.run('INSERT INTO follows (follower_id, following_id) VALUES (?, ?)', [req.user.id, artist_id]);
+  res.json({ following: true });
+});
+
+app.get('/api/artists/:id/followers', async (req, res) => {
+  const db = getDb();
+  const count = await db.get('SELECT COUNT(*) as n FROM follows WHERE following_id = ?', [req.params.id]);
+  res.json({ followers: count.n });
+});
+
+app.post('/api/comments', authenticate, async (req, res) => {
+  const { track_id, body } = req.body;
+  if (!track_id || !body) {
+    return res.status(400).json({ error: 'track_id and body are required' });
+  }
+  const db = getDb();
+  const result = await db.run(
+    'INSERT INTO comments (track_id, user_id, body) VALUES (?, ?, ?)',
+    [track_id, req.user.id, body]
+  );
+  const comment = await db.get(
+    `SELECT c.*, u.username FROM comments c JOIN users u ON c.user_id = u.id WHERE c.id = ?`,
+    [result.lastID]
+  );
+  res.status(201).json({ comment });
+});
+
+app.get('/api/tracks/:id/comments', async (req, res) => {
+  const db = getDb();
+  const comments = await db.all(
+    `SELECT c.*, u.username FROM comments c JOIN users u ON c.user_id = u.id
+     WHERE c.track_id = ? ORDER BY c.created_at DESC`,
+    [req.params.id]
+  );
+  res.json({ comments });
+});
+
+app.post('/api/playlists', authenticate, async (req, res) => {
+  const { name, description } = req.body;
+  if (!name) {
+    return res.status(400).json({ error: 'Playlist name is required' });
+  }
+  const db = getDb();
+  const result = await db.run(
+    'INSERT INTO playlists (user_id, name, description) VALUES (?, ?, ?)',
+    [req.user.id, name, description || '']
+  );
+  res.status(201).json({ id: result.lastID, user_id: req.user.id, name, description: description || '' });
+});
+
+app.get('/api/playlists', authenticate, async (req, res) => {
+  const db = getDb();
+  const playlists = await db.all('SELECT * FROM playlists WHERE user_id = ? ORDER BY created_at DESC', [req.user.id]);
+  res.json({ playlists });
+});
+
+app.post('/api/playlists/:id/tracks', authenticate, async (req, res) => {
+  const { track_id } = req.body;
+  const db = getDb();
+  const playlist = await db.get('SELECT * FROM playlists WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
+  if (!playlist) {
+    return res.status(404).json({ error: 'Playlist not found' });
+  }
+  const maxPos = await db.get('SELECT MAX(position) as maxPos FROM playlist_tracks WHERE playlist_id = ?', [req.params.id]);
+  const position = (maxPos.maxPos || -1) + 1;
+  await db.run('INSERT INTO playlist_tracks (playlist_id, track_id, position) VALUES (?, ?, ?)', [req.params.id, track_id, position]);
+  res.json({ added: true, position });
+});
+
+app.get('/api/health', async (req, res) => {
+  res.json({ status: 'ok', service: 'lx-music-backend', version: '0.1.0' });
+});
+
+connect().then(() => {
+  app.listen(PORT, () => {
+    console.log(`LX Music backend running on http://localhost:${PORT}`);
+  });
+}).catch((err) => {
+  console.error('Failed to start backend:', err);
+  process.exit(1);
+});
+
+module.exports = app;
