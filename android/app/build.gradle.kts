@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.lxobsidianlabs.lx_music"
-    compileSdk = flutter.compileSdkVersion
+    // Required by flutter_plugin_android_lifecycle and current AndroidX metadata.
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
