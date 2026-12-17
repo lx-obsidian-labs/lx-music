@@ -1,0 +1,117 @@
+﻿import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../state/app_state.dart';
+import '../services/player_service.dart';
+import '../models/models.dart';
+import '../theme.dart';
+import 'player_screen.dart';
+import 'library_screen.dart';
+
+class DiscoverScreen extends StatefulWidget {
+  final PlayerService player;
+  const DiscoverScreen({super.key, required this.player});
+  @override
+  State<DiscoverScreen> createState() => _DiscoverScreenState();
+}
+
+class _DiscoverScreenState extends State<DiscoverScreen> {
+  final q = TextEditingController();
+  List<Track> results = [];
+  bool searched = false;
+  bool searching = false;
+
+  @override
+  void dispose() {
+    q.dispose();
+    super.dispose();
+  }
+
+  Future<void> _runSearch(String v) async {
+    setState(() { searching = true; searched = true; });
+    final r = await context.read<AppState>().search(v.trim());
+    if (!mounted) return;
+    setState(() { results = r; searching = false; });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final source = searched ? results : app.feed;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Discover'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.library_music_outlined),
+            tooltip: 'Local device library',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: LibraryScreen(player: widget.player)))),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          TextField(
+            controller: q,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Search tracks, artists, genres',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: q.text.isEmpty
+                  ? IconButton(icon: const Icon(Icons.arrow_forward), tooltip: 'Search', onPressed: () => _runSearch(q.text))
+                  : IconButton(icon: const Icon(Icons.clear), tooltip: 'Clear', onPressed: () { q.clear(); setState(() { searched = false; results = []; }); }),
+            ),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: _runSearch,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Text(searched ? 'Results' : 'Trending & latest', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              const Spacer(),
+              if (searched) TextButton(onPressed: () { q.clear(); setState(() { searched = false; results = []; }); }, child: const Text('Clear')),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (searching)
+            const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: CircularProgressIndicator()))
+          else if (source.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 40),
+              child: Center(
+                child: Text(
+                  searched ? 'No tracks matched "${q.text.trim()}". Try a different title, artist, or genre.' : 'No tracks found yet. Upload original music to start the catalog.',
+                  style: const TextStyle(color: LXColors.muted),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
+          else
+            ...source.map((t) => Card(
+                  child: ListTile(
+                    leading: Container(width: 48, height: 48, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0xFF2E6BFF), Color(0xFF7A5CFF)])), child: const Icon(Icons.music_note, color: Colors.white)),
+                    title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text('${t.artistName} · ${t.genre?.isNotEmpty == true ? t.genre : 'Original'} · ${t.plays} plays', style: const TextStyle(color: LXColors.muted)),
+                    trailing: IconButton(
+                      tooltip: 'Play',
+                      icon: const Icon(Icons.play_circle_fill, color: LXColors.electricBlue),
+                      onPressed: () {
+                        widget.player.playTrack(t, list: source, at: source.indexOf(t));
+                        context.read<AppState>().recordPlay(t);
+                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
+                      },
+                    ),
+                    onTap: () {
+                      widget.player.playTrack(t, list: source, at: source.indexOf(t));
+                      context.read<AppState>().recordPlay(t);
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
+                    },
+                  ),
+                )),
+          const SizedBox(height: 24),
+          const Text('Local device files stay on your device and are never auto-uploaded.', style: TextStyle(color: LXColors.muted, fontSize: 12), textAlign: TextAlign.center),
+        ],
+      ),
+    );
+  }
+}

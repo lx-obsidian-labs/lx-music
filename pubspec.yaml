@@ -1,0 +1,39 @@
+﻿name: lx_music
+description: LX Music - premium music streaming and creator platform by LX Obsidian Labs.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  provider: ^6.1.2
+  sqflite: ^2.4.1
+  path: ^1.9.0
+  path_provider: ^2.1.5
+  crypto: ^3.0.6
+  uuid: ^4.5.1
+  just_audio: ^0.9.42
+  audio_service: ^0.18.15
+  audio_session: ^0.1.23
+  file_picker: ^8.1.6
+  permission_handler: ^11.3.1
+  on_audio_query: ^2.9.0
+  http: ^1.2.2
+  shared_preferences: ^2.3.3
+  intl: ^0.19.0
+  mime: ^1.0.6
+  image_picker: ^1.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/

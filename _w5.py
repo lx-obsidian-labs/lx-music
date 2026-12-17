@@ -1,0 +1,72 @@
+﻿import os
+base = r"C:\Users\KAIRO VILANE NATHAN\.openmausbot\workspaces\d4921155-834b-4c6c-84f2-9cde2081e311\apps\lx-music\lib\screens"
+open(os.path.join(base,'library_screen.dart'),'w',encoding='utf-8').write(r"""import 'package:flutter/material.dart';
+import 'package:on_audio_query/on_audio_query.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:provider/provider.dart';
+import '../services/player_service.dart';
+import '../models/models.dart';
+import '../theme.dart';
+import 'player_screen.dart';
+
+class LibraryScreen extends StatefulWidget { final PlayerService player; const LibraryScreen({super.key, required this.player}); @override State<LibraryScreen> createState()=>_LibraryScreenState(); }
+class _LibraryScreenState extends State<LibraryScreen> {
+  final OnAudioQuery _audioQuery = OnAudioQuery();
+  List<SongModel> songs = [];
+  bool loading = false;
+  String? msg;
+  bool hasPermission = false;
+
+  @override void initState(){ super.initState(); _check(); }
+
+  Future<void> _check() async {
+    var status = await Permission.audio.status;
+    if (!status.isGranted) status = await Permission.audio.request();
+    if (!status.isGranted) { // fallback for older Android
+      final s2 = await Permission.storage.request();
+      hasPermission = s2.isGranted;
+    } else { hasPermission = status.isGranted; }
+    setState(()=>{});
+    if (hasPermission) await _scan();
+  }
+
+  Future<void> _scan() async {
+    setState(()=>{loading=true; msg=null;});
+    try {
+      final res = await _audioQuery.querySongs(sortType: SongSortType.DATE_ADDED, orderType: OrderType.DESC_OR_GREATER, uriType: UriType.EXTERNAL, ignoreCase: true);
+      setState(()=>{songs=res; loading=false; msg = res.isEmpty ? 'No local audio files found on this device.' : null;});
+    } catch (e) {
+      setState(()=>{loading=false; msg='Could not scan device music: $e';});
+    }
+  }
+
+  @override Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Local library'), actions:[IconButton(onPressed: hasPermission?_scan:_check, icon: const Icon(Icons.refresh))]),
+      body: !hasPermission ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children:[
+        const Icon(Icons.folder_open, size: 64, color: LXColors.muted),
+        const SizedBox(height: 12),
+        const Text('Allow audio access to scan music on your device. Local files stay on your device and are never auto-uploaded.', textAlign: TextAlign.center, style: TextStyle(color: LXColors.muted)),
+        const SizedBox(height: 16),
+        ElevatedButton(onPressed: _check, child: const Text('Grant permission & scan')),
+      ])))
+      : loading ? const Center(child: CircularProgressIndicator())
+      : ListView(padding: const EdgeInsets.all(16), children:[
+        Text('${songs.length} local tracks', style: const TextStyle(color: LXColors.muted)),
+        const SizedBox(height: 8),
+        if (msg!=null) Padding(padding: const EdgeInsets.only(bottom:12), child: Text(msg!, style: const TextStyle(color: LXColors.muted))),
+        ...songs.map((s){
+          final t = Track(id: 'local_${s.id}', ownerUserId: 'local', artistName: s.artist ?? 'Unknown artist', artistProfileId: 'local', title: s.title, genre: s.genre, description: 'Local device file', filePath: s.data, artworkPath: null, durationMs: s.duration ?? 0, fingerprint: 'local_${s.id}', status: 'local', ownershipDeclaration: 'local', createdAt: DateTime.now());
+          return Card(child: ListTile(
+            leading: const Icon(Icons.library_music_rounded, color: LXColors.electricBlue),
+            title: Text(s.title, maxLines:1, overflow: TextOverflow.ellipsis),
+            subtitle: Text('${s.artist ?? 'Unknown artist'} • ${s.album ?? 'Unknown album'}', maxLines:1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LXColors.muted)),
+            trailing: IconButton(icon: const Icon(Icons.play_arrow_rounded), onPressed: (){ widget.player.playTrack(t, list: songs.map((x)=>Track(id:'local_${x.id}', ownerUserId:'local', artistName:x.artist??'Unknown artist', artistProfileId:'local', title:x.title, genre:x.genre, description:'Local device file', filePath:x.data, artworkPath:null, durationMs:x.duration??0, fingerprint:'local_${x.id}', status:'local', ownershipDeclaration:'local', createdAt:DateTime.now())).toList(), at: songs.indexOf(s)); Navigator.of(context).push(MaterialPageRoute(builder: (_)=>ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t)))); }),
+          ));
+        })
+      ]),
+    );
+  }
+}
+""")
+print('ok')
