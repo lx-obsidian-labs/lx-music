@@ -24,6 +24,18 @@ subprojects {
                 it.name == "setNamespace" && it.parameterCount == 1
             }
             namespaceSetter?.invoke(androidExtension, "com.lucasjosino.on_audio_query")
+
+            // Align the legacy plugin's Java compile target with Kotlin/JVM 17.
+            val compileOptions = androidExtension?.javaClass?.methods
+                ?.firstOrNull { it.name == "getCompileOptions" && it.parameterCount == 0 }
+                ?.invoke(androidExtension)
+            val java17 = org.gradle.api.JavaVersion.VERSION_17
+            compileOptions?.javaClass?.methods
+                ?.firstOrNull { it.name == "setSourceCompatibility" && it.parameterCount == 1 }
+                ?.invoke(compileOptions, java17)
+            compileOptions?.javaClass?.methods
+                ?.firstOrNull { it.name == "setTargetCompatibility" && it.parameterCount == 1 }
+                ?.invoke(compileOptions, java17)
         }
     }
 }
