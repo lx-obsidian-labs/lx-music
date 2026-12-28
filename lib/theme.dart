@@ -34,7 +34,7 @@ ThemeData lxTheme() {
       headlineLarge: GoogleFonts.spaceGrotesk(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -1.35, height: 1.08),
       headlineMedium: GoogleFonts.spaceGrotesk(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -1.0, height: 1.12),
       titleLarge: GoogleFonts.spaceGrotesk(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.55),
-      titleMedium: GoogleFonts.spaceGrotesk(fontSize: 16, fontWeight: FontWeight.w650, letterSpacing: -0.15),
+      titleMedium: GoogleFonts.spaceGrotesk(fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: -0.15),
       bodyLarge: GoogleFonts.spaceGrotesk(fontSize: 15, height: 1.5, letterSpacing: 0.05),
       bodyMedium: GoogleFonts.spaceGrotesk(fontSize: 14, height: 1.48, letterSpacing: 0.02),
       labelLarge: GoogleFonts.spaceGrotesk(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0.15),
@@ -79,7 +79,7 @@ ThemeData lxTheme() {
         foregroundColor: LXColors.text, minimumSize: const Size.fromHeight(50),
         side: const BorderSide(color: LXColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w650),
+        textStyle: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w600),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
