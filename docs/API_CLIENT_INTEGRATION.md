@@ -16,8 +16,8 @@ HTTPS is required for non-local endpoints. Localhost, 127.0.0.1 and Android emul
 - Restore and clear the persisted API session
 - Current authenticated user
 - Public approved-track catalogue
-- Public artist directory and authenticated artist-profile creation
-- Authenticated multipart audio uploads with ownership declaration
+- Public artist directory, authenticated current-profile lookup, and safe artist-profile creation when one is missing
+- Authenticated multipart audio uploads with ownership declaration; the client first ensures the account has an artist profile
 - Authenticated creator tracks and aggregate stats
 - Play event, like toggle and follow toggle
 
@@ -25,4 +25,4 @@ HTTPS is required for non-local endpoints. Localhost, 127.0.0.1 and Android emul
 
 This transport is not yet connected to AppState or screens. The API token is stored separately using platform secure storage; it is not written to SharedPreferences or local SQLite. AppState currently identifies users with local string IDs and stores passwords using a local SHA-256 construction; the backend uses integer IDs and bcrypt. Silently mixing those identity systems would risk account/data corruption. Before switching sign-in to the server, implement secure token persistence, a migration/sign-out strategy, and end-to-end tests against a deployed HTTPS API.
 
-The client can now submit audio as multipart data and create an artist profile. Artwork upload and remote playback are not included yet. Server-side MIME validation still relies on the client-provided content type; production must add file signature/decoder validation and malware scanning. Do not expose the upload directory as a public static folder.
+The client can now submit audio as multipart data and create an artist profile. Artwork upload, remote catalogue-to-player mapping, and remote playback are not included yet. Server-side MIME validation still relies on the client-provided content type; production must add file signature/decoder validation and malware scanning. Do not expose the upload directory as a public static folder.
