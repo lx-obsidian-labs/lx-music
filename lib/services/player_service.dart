@@ -208,6 +208,72 @@ class PlayerService extends ChangeNotifier {
     return 'Sleep timer active';
   }
 
+  Future<void> _publishQueue() async {
+    if (!_initialized || current == null) return;
+    final items = queue.map((track) => audioHandler.mediaItemFor(
+      id: track.id,
+      title: track.title,
+      artist: track.artistName,
+      duration: Duration(milliseconds: track.durationMs),
+      artworkPath: track.artworkPath,
+    )).toList(growable: false);
+    final active = audioHandler.mediaItemFor(
+      id: current!.id,
+      title: current!.title,
+      artist: current!.artistName,
+      duration: Duration(milliseconds: current!.durationMs),
+      artworkPath: current!.artworkPath,
+    );
+    await audioHandler.publishTrack(active, items.isEmpty ? [active] : items,
+        queue.isEmpty ? 0 : index.clamp(0, queue.length - 1));
+  }
+
+  Future<void> moveQueueItem(int from, int to) async {
+    if (from < 0 || from >= queue.length || to < 0 || to > queue.length) return;
+    var target = to;
+    if (target > from) target--;
+    if (target < 0 || target >= queue.length || target == from) return;
+    final activeId = current?.id;
+    final moved = queue.removeAt(from);
+    queue.insert(target, moved);
+    if (activeId != null) {
+      index = queue.indexWhere((track) => track.id == activeId);
+    }
+    await _publishQueue();
+    _notify();
+  }
+
+  Future<void> removeQueueItem(int removeIndex) async {
+    if (removeIndex < 0 || removeIndex >= queue.length) return;
+    final removingCurrent = removeIndex == index;
+    queue.removeAt(removeIndex);
+    if (queue.isEmpty) {
+      index = 0;
+      await player.pause();
+      current = null;
+      playbackError = null;
+      if (_initialized) await audioHandler.stop();
+      _notify();
+      return;
+    }
+    if (removingCurrent) {
+      index = removeIndex.clamp(0, queue.length - 1);
+      await playTrack(queue[index], list: queue, at: index);
+      return;
+    }
+    if (removeIndex < index) index--;
+    await _publishQueue();
+    _notify();
+  }
+
+  Future<void> clearUpcoming() async {
+    final active = current;
+    queue = active == null ? <Track>[] : <Track>[active];
+    index = 0;
+    await _publishQueue();
+    _notify();
+  }
+
   Future<void> prev() async {
     if (queue.isEmpty) return;
     if (player.position.inSeconds > 3) {
