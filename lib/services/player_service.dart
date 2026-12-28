@@ -1,12 +1,15 @@
 ﻿import 'dart:async';
 import 'package:audio_session/audio_session.dart';
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
+import 'lx_audio_handler.dart';
 
 class PlayerService extends ChangeNotifier {
   final AudioPlayer player = AudioPlayer();
+  late LxAudioHandler audioHandler;
   Track? current;
   List<Track> queue = [];
   int index = 0;
@@ -16,11 +19,20 @@ class PlayerService extends ChangeNotifier {
 
   Future<void> init() async {
     if (_initialized) return;
-    _initialized = true;
     final session = await AudioSession.instance;
     await session.configure(const AudioSessionConfiguration.music());
     final preferences = await SharedPreferences.getInstance();
     autoplayNext = preferences.getBool('settings_autoplay_next') ?? true;
+    audioHandler = await AudioService.init<LxAudioHandler>(
+      builder: () => LxAudioHandler(player, onSkipToQueueItem: _playQueueIndex),
+      config: const AudioServiceConfig(
+        androidNotificationChannelId: 'com.lxobsidianlabs.lx_music.audio',
+        androidNotificationChannelName: 'LX Music playback',
+        androidNotificationOngoing: true,
+        androidShowNotificationBadge: false,
+      ),
+    );
+    _initialized = true;
     player.playerStateStream.listen((_) => notifyListeners());
     player.positionStream.listen((_) => notifyListeners());
     player.processingStateStream.listen((state) {
@@ -40,6 +52,27 @@ class PlayerService extends ChangeNotifier {
     }
     current = t;
     playbackError = null;
+    if (_initialized) {
+      final items = queue.map((track) => audioHandler.mediaItemFor(
+        id: track.id,
+        title: track.title,
+        artist: track.artistName,
+        duration: Duration(milliseconds: track.durationMs),
+        artworkPath: track.artworkPath,
+      )).toList(growable: false);
+      final currentIndex = queue.isEmpty ? 0 : queue.indexWhere((track) => track.id == t.id).clamp(0, queue.length - 1);
+      await audioHandler.publishTrack(
+        audioHandler.mediaItemFor(
+          id: t.id,
+          title: t.title,
+          artist: t.artistName,
+          duration: Duration(milliseconds: t.durationMs),
+          artworkPath: t.artworkPath,
+        ),
+        items.isEmpty ? [audioHandler.mediaItemFor(id: t.id, title: t.title, artist: t.artistName, duration: Duration(milliseconds: t.durationMs), artworkPath: t.artworkPath)] : items,
+        currentIndex,
+      );
+    }
     notifyListeners();
     try {
       if (t.isRemote) {
@@ -55,6 +88,12 @@ class PlayerService extends ChangeNotifier {
       debugPrint('Playback error: $e');
       notifyListeners();
     }
+  }
+
+  Future<void> _playQueueIndex(int nextIndex) async {
+    if (nextIndex < 0 || nextIndex >= queue.length) return;
+    index = nextIndex;
+    await playTrack(queue[index]);
   }
 
   Future<void> setAutoplayNext(bool enabled) async {
@@ -102,6 +141,7 @@ class PlayerService extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_initialized) audioHandler.disposeHandler();
     player.dispose();
     super.dispose();
   }
