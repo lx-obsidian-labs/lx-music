@@ -10,6 +10,35 @@ const path = require('path');
 const { connect, getDb } = require('./db');
 
 const app = express();
+
+// Small single-process rate limiter. Use a shared store (for example Redis) when
+// running multiple backend instances.
+const rateBuckets = new Map();
+function rateLimit({ windowMs, max, message }) {
+  return (req, res, next) => {
+    const key = `${req.ip}:${req.path}`;
+    const now = Date.now();
+    let bucket = rateBuckets.get(key);
+    if (!bucket || now - bucket.startedAt >= windowMs) {
+      bucket = { startedAt: now, count: 0 };
+      rateBuckets.set(key, bucket);
+    }
+    bucket.count += 1;
+    if (rateBuckets.size > 10000) {
+      for (const [entry, value] of rateBuckets) {
+        if (now - value.startedAt >= windowMs) rateBuckets.delete(entry);
+      }
+    }
+    res.set('RateLimit-Limit', String(max));
+    res.set('RateLimit-Remaining', String(Math.max(0, max - bucket.count)));
+    if (bucket.count > max) {
+      return res.status(429).json({ error: message || 'Too many requests. Please try again later.' });
+    }
+    next();
+  };
+}
+const authRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'Too many sign-in attempts. Try again in 15 minutes.' });
+const uploadRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: 'Upload limit reached. Try again later.' });
 const PORT = process.env.PORT || 3000;
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const configuredJwtSecret = process.env.JWT_SECRET;
@@ -30,7 +59,7 @@ app.use(cors({
   },
   credentials: true,
 }));
-app.use(express.json());
+app.use(express.json({ limit: '256kb' }));
 app.use(express.urlencoded({ extended: true }));
 
 
@@ -48,7 +77,7 @@ function authenticate(req, res, next) {
     return res.status(401).json({ error: 'Invalid or expired token' });
   }
 }
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', authRateLimit, async (req, res) => {
   const { username, email, password, role } = req.body;
   if (!username || !email || !password) {
     return res.status(400).json({ error: 'Username, email, and password are required' });
@@ -72,7 +101,7 @@ app.post('/api/auth/register', async (req, res) => {
   res.status(201).json({ token, user: { id: result.lastID, username, email, role: userRole } });
 });
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authRateLimit, async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password are required' });
@@ -91,6 +120,7 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 app.post('/api/artists', authenticate, async (req, res) => {
+  if (req.user.role !== 'artist') return res.status(403).json({ error: 'Artist account required' });
   const { artist_name, bio, cover_path } = req.body;
   if (!artist_name) {
     return res.status(400).json({ error: 'Artist name is required' });
@@ -110,7 +140,7 @@ app.post('/api/artists', authenticate, async (req, res) => {
 app.get('/api/artists/:id', async (req, res) => {
   const db = getDb();
   const profile = await db.get(
-    `SELECT ap.*, u.username
+    `SELECT ap.id, ap.artist_name, ap.bio, ap.verified, ap.created_at, u.username
      FROM artist_profiles ap JOIN users u ON ap.user_id = u.id
      WHERE ap.id = ?`,
     [req.params.id]
@@ -124,7 +154,7 @@ app.get('/api/artists/:id', async (req, res) => {
 app.get('/api/artists', async (req, res) => {
   const db = getDb();
   const profiles = await db.all(
-    `SELECT ap.*, u.username
+    `SELECT ap.id, ap.artist_name, ap.bio, ap.verified, ap.created_at, u.username
      FROM artist_profiles ap JOIN users u ON ap.user_id = u.id
      ORDER BY ap.created_at DESC`
   );
@@ -160,7 +190,10 @@ const upload = multer({
     cb(null, true);
   },
 });
-app.post('/api/tracks', authenticate, upload.single('file'), async (req, res) => {
+app.post('/api/tracks', authenticate, (req, res, next) => {
+  if (req.user.role !== 'artist') return res.status(403).json({ error: 'Artist account required' });
+  next();
+}, uploadRateLimit, upload.single('file'), async (req, res) => {
   const { title, genre, description, ownership_statement } = req.body;
   const file = req.file;
   if (!file) {
@@ -223,7 +256,8 @@ app.post('/api/tracks', authenticate, upload.single('file'), async (req, res) =>
 app.get('/api/tracks', async (req, res) => {
   const db = getDb();
   const tracks = await db.all(
-    `SELECT t.*, ap.artist_name, u.username as artist_username
+    `SELECT t.id, t.title, t.genre, t.description, t.duration_seconds, t.plays, t.created_at,
+            ap.id AS artist_id, ap.artist_name, u.username AS artist_username
      FROM tracks t
      JOIN artist_profiles ap ON t.artist_id = ap.id
      JOIN users u ON ap.user_id = u.id
@@ -303,7 +337,8 @@ app.patch('/api/admin/tracks/:id/review', authenticate, async (req, res) => {
 app.get('/api/tracks/:id', async (req, res) => {
   const db = getDb();
   const track = await db.get(
-    `SELECT t.*, ap.artist_name, u.username as artist_username
+    `SELECT t.id, t.title, t.genre, t.description, t.duration_seconds, t.plays, t.created_at,
+            ap.id AS artist_id, ap.artist_name, u.username AS artist_username
      FROM tracks t
      JOIN artist_profiles ap ON t.artist_id = ap.id
      JOIN users u ON ap.user_id = u.id
