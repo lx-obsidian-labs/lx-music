@@ -139,7 +139,7 @@ class PlayerScreen extends StatelessWidget {
                 ],
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                  child: Text('${p.playbackSpeed.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\\.$'), '')}×',
+                  child: Text('${p.playbackSpeed == 1.0 ? '1' : p.playbackSpeed.toString()}×',
                     style: const TextStyle(color: LXColors.muted, fontSize: 12, fontWeight: FontWeight.w800)),
                 ),
               ),
