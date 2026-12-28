@@ -1,8 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:on_audio_query/on_audio_query.dart';
-import '../theme.dart';
-
 /// Artwork resolver shared by feed, search, library and player surfaces.
 /// Local device artwork is queried from Android's media store; uploaded
 /// artwork is loaded from its persisted app-private path or a remote URL.
