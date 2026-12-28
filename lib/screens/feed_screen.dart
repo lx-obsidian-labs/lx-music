@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../theme.dart';
 import 'comments_sheet.dart';
 import 'player_screen.dart';
+import '../widgets/track_artwork.dart';
 
 class FeedScreen extends StatefulWidget {
   final PlayerService player;
@@ -126,33 +127,27 @@ class _FeedCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 238, height: 238, padding: const EdgeInsets.all(1.5),
+                    width: 238, height: 238, padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(30),
                       gradient: const LinearGradient(colors: [LXColors.electricBlue, Color(0xFF263B67), Color(0xFF10131D)]),
-                      boxShadow: [BoxShadow(color: LXColors.electricBlue.withValues(alpha: 0.17), blurRadius: 55, offset: const Offset(0, 24))]),
-                    child: Container(
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(29),
-                        gradient: const LinearGradient(colors: [Color(0xFF202B45), Color(0xFF111520)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
-                      child: Stack(alignment: Alignment.center, children: [
-                        Positioned(top: 20, right: 22, child: Icon(Icons.graphic_eq_rounded, size: 35, color: Colors.white.withValues(alpha: 0.12))),
-                        Column(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.album_rounded, size: 88, color: Color(0xFFB9C9EF)),
-                          const SizedBox(height: 14),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 22),
-                            child: Text(track.title.trim().isEmpty ? 'LX MUSIC' : track.title.trim().toUpperCase(),
-                              maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1.2, color: Colors.white)),
-                          ),
-                        ]),
-                        if (isPlaying) Positioned(bottom: 13, child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.38), borderRadius: BorderRadius.circular(20)),
+                      boxShadow: [BoxShadow(color: LXColors.electricBlue.withValues(alpha: 0.20), blurRadius: 55, offset: const Offset(0, 24))]),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(28),
+                      child: Stack(fit: StackFit.expand, children: [
+                        TrackArtwork(trackId: track.id, artworkPath: track.artworkPath, radius: 0),
+                        DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                          colors: [Colors.black.withValues(alpha: 0.04), Colors.transparent, Colors.black.withValues(alpha: 0.72)]))),
+                        Positioned(top: 16, right: 17, child: Icon(Icons.graphic_eq_rounded, size: 34, color: Colors.white.withValues(alpha: 0.62))),
+                        Positioned(left: 15, right: 15, bottom: 18, child: Text(track.title.trim().isEmpty ? 'LX MUSIC' : track.title.trim(),
+                          maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 0.4, color: Colors.white, shadows: [Shadow(color: Colors.black54, blurRadius: 12)]))),
+                        if (isPlaying) Positioned(top: 13, left: 13, child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.58), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withValues(alpha: 0.16))),
                           child: const Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.equalizer_rounded, color: LXColors.electricBlue, size: 14), SizedBox(width: 5),
                             Text('NOW PLAYING', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-                          ]),
-                        )),
+                          ]))),
                       ]),
                     ),
                   ),
