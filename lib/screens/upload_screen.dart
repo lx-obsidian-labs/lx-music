@@ -121,7 +121,7 @@ class _UploadScreenState extends State<UploadScreen> {
       setState(() { msg = err; ok = false; });
     } else {
       setState(() {
-        msg = 'Scan passed and your track was published. It is tagged to your artist profile and visible in the feed.';
+        msg = 'Local file checks passed. Your track has been saved to this device’s LX Music catalog. It is not uploaded to a shared streaming service.';
         ok = true;
         file = null;
         artwork = null;
