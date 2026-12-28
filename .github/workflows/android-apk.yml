@@ -40,6 +40,9 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      - name: Test backend upload validation
+        run: node --test backend/test/*.test.js
+
       - name: Analyze Dart source
         run: flutter analyze lib test --no-fatal-infos
 
