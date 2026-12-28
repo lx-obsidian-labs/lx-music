@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 import '../state/app_state.dart';
 import '../services/player_service.dart';
@@ -40,7 +39,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ]) : Row(children: [
           SizedBox(width: 54, height: 54, child: TrackArtwork(trackId: track.id, artworkPath: track.artworkPath, radius: 12, compact: true)),
           const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)), Text('${track.artistName} · ${track.status}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LXColors.muted, fontSize: 11))])),
-          IconButton(onPressed: () { widget.player.playTrack(track, list: app.myTracks, at: app.myTracks.indexOf(track)); Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: track)))); }, icon: const Icon(PhosphorIcons.playCircle(PhosphorIconsStyle.fill), color: LXColors.electricBlue)),
+          IconButton(onPressed: () { widget.player.playTrack(track, list: app.myTracks, at: app.myTracks.indexOf(track)); Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: track)))); }, icon: const Icon(Icons.play_circle, color: LXColors.electricBlue)),
         ]),
       ),
     );
@@ -55,7 +54,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: const Text('Profile'),
         actions: [
-          IconButton(tooltip: 'Settings', icon: const Icon(PhosphorIcons.gearSix()), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: const SettingsScreen())))),
+          IconButton(tooltip: 'Settings', icon: const Icon(Icons.settings), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: const SettingsScreen())))),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
@@ -115,22 +114,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ]),
               const SizedBox(height: 16),
               Row(children: [
-                Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StudioScreen(player: widget.player))), icon: const Icon(PhosphorIcons.waveform()), label: const Text('Creator studio'))),
+                Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StudioScreen(player: widget.player))), icon: const Icon(Icons.graphic_eq), label: const Text('Creator studio'))),
                 const SizedBox(width: 9),
-                Expanded(child: OutlinedButton.icon(onPressed: () => _createPlaylist(context, app), icon: const Icon(PhosphorIcons.playlist()), label: const Text('New playlist'))),
+                Expanded(child: OutlinedButton.icon(onPressed: () => _createPlaylist(context, app), icon: const Icon(Icons.queue_music), label: const Text('New playlist'))),
               ]),
               const SizedBox(height: 20),
               Row(children: [
                 const Expanded(child: Text('Your uploads', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
-                IconButton(tooltip: 'Grid view', onPressed: () => setState(() => _gridView = true), icon: Icon(PhosphorIcons.squaresFour(PhosphorIconsStyle.fill), color: _gridView ? LXColors.electricBlue : LXColors.muted)),
-                IconButton(tooltip: 'List view', onPressed: () => setState(() => _gridView = false), icon: Icon(PhosphorIcons.list(), color: !_gridView ? LXColors.electricBlue : LXColors.muted)),
+                IconButton(tooltip: 'Grid view', onPressed: () => setState(() => _gridView = true), icon: Icon(Icons.grid_view, color: _gridView ? LXColors.electricBlue : LXColors.muted)),
+                IconButton(tooltip: 'List view', onPressed: () => setState(() => _gridView = false), icon: Icon(Icons.view_list, color: !_gridView ? LXColors.electricBlue : LXColors.muted)),
               ]),
               const SizedBox(height: 10),
               if (app.myTracks.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(color: LXColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: LXColors.border)),
-                  child: const Column(children: [Icon(PhosphorIcons.musicNotesSimple(), size: 34, color: LXColors.muted), SizedBox(height: 9), Text('Your releases will appear here', style: TextStyle(fontWeight: FontWeight.w700)), SizedBox(height: 4), Text('Open Creator Studio to publish your first track.', textAlign: TextAlign.center, style: TextStyle(color: LXColors.muted, fontSize: 12))]),
+                  child: const Column(children: [Icon(Icons.music_note, size: 34, color: LXColors.muted), SizedBox(height: 9), Text('Your releases will appear here', style: TextStyle(fontWeight: FontWeight.w700)), SizedBox(height: 4), Text('Open Creator Studio to publish your first track.', textAlign: TextAlign.center, style: TextStyle(color: LXColors.muted, fontSize: 12))]),
                 )
               else if (_gridView)
                 GridView.builder(
