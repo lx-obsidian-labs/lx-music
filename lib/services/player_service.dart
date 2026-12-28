@@ -37,8 +37,8 @@ class PlayerService extends ChangeNotifier {
       final preferences = await SharedPreferences.getInstance();
       autoplayNext = preferences.getBool('settings_autoplay_next') ?? true;
       shuffleEnabled = preferences.getBool('settings_shuffle') ?? false;
-      repeatMode = (preferences.getInt('settings_repeat_mode') ?? 0).clamp(0, 2);
-      playbackSpeed = (preferences.getDouble('settings_playback_speed') ?? 1.0).clamp(0.5, 2.0);
+      repeatMode = (preferences.getInt('settings_repeat_mode') ?? 0).clamp(0, 2).toInt();
+      playbackSpeed = (preferences.getDouble('settings_playback_speed') ?? 1.0).clamp(0.5, 2.0).toDouble();
       await player.setSpeed(playbackSpeed);
       audioHandler = await AudioService.init<LxAudioHandler>(
         builder: () => LxAudioHandler(player, onSkipToQueueItem: _playQueueIndex),
@@ -204,8 +204,7 @@ class PlayerService extends ChangeNotifier {
   }
 
   String get sleepTimerLabel {
-    final end = sleepTimerEndsAt;
-    if (end == null) return 'Sleep timer';
+    if (sleepTimerEndsAt == null) return 'Sleep timer';
     return 'Sleep timer active';
   }
 
