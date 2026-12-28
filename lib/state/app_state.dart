@@ -1,13 +1,13 @@
-﻿import 'package:flutter/foundation.dart';
+﻿import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:io';
 import '../models/models.dart';
 import '../services/db.dart';
 import '../services/scan_service.dart';
-import 'dart:io';
 
 class AppState extends ChangeNotifier {
-  static const _sessionKey = 'lx_current_user_id';
   final db = AppDb.instance;
   final _uuid = const Uuid();
   AppUser? currentUser;
@@ -18,55 +18,46 @@ class AppState extends ChangeNotifier {
 
   Future<void> init() async {
     await db.db;
-    await restoreSession();
-  }
-
-  Future<void> restoreSession() async {
-    final prefs = await SharedPreferences.getInstance();
-    final id = prefs.getString(_sessionKey);
-    if (id == null || id.isEmpty) return;
-    final user = await db.getUser(id);
+    final authState = await FirebaseAuth.instance.authStateChanges().first.timeout(
+      const Duration(milliseconds: 4000),
+      onTimeout: () => null,
+    );
+    final user = authState ?? FirebaseAuth.instance.currentUser;
+    currentUser = null;
     if (user != null) {
-      currentUser = user;
+      currentUser = await db.syncFirebaseUser(id: user.uid, email: user.email ?? '', displayName: user.displayName);
       await refresh();
-    } else {
-      await prefs.remove(_sessionKey);
     }
-  }
-
-  Future<void> _persistSession(String userId) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_sessionKey, userId);
-  }
-
-  Future<void> _clearSession() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_sessionKey);
+    notifyListeners();
   }
 
   Future<bool> register(String email, String username, String password, String displayName, bool artist) async {
     error = null;
+    final e = email.trim().toLowerCase();
+    final u = username.trim();
+    final n = displayName.trim();
+    if (e.isEmpty || !e.contains('@')) { error = 'Enter a valid email.'; notifyListeners(); return false; }
+    if (u.length < 3) { error = 'Username must be at least 3 characters.'; notifyListeners(); return false; }
+    if (n.isEmpty) { error = 'Display name is required.'; notifyListeners(); return false; }
+    if (password.length < 8) { error = 'Password must be at least 8 characters.'; notifyListeners(); return false; }
     try {
-      final e = email.trim();
-      final u = username.trim();
-      final n = displayName.trim();
-      if (e.isEmpty || !e.contains('@')) { error = 'Enter a valid email.'; notifyListeners(); return false; }
-      if (u.length < 3) { error = 'Username must be at least 3 characters.'; notifyListeners(); return false; }
-      if (n.isEmpty) { error = 'Display name is required.'; notifyListeners(); return false; }
-      if (password.length < 8) { error = 'Password must be at least 8 characters.'; notifyListeners(); return false; }
-      currentUser = await db.register(email: e, username: u, password: password, displayName: n, isArtist: artist);
-      await _persistSession(currentUser!.id);
+      final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(email: e, password: password);
+      try { await cred.user?.updateDisplayName(n); } catch (_) {}
+      final uid = cred.user?.uid;
+      if (uid == null) {
+        error = 'Could not create account. Please try again.';
+        notifyListeners();
+        return false;
+      }
+      currentUser = await db.register(id: uid, email: e, username: u, displayName: n, isArtist: artist);
       await refresh();
       return true;
-    } catch (e) {
-      final msg = e.toString();
-      if (msg.contains('UNIQUE') && msg.toLowerCase().contains('email')) {
-        error = 'That email is already registered.';
-      } else if (msg.contains('UNIQUE') && msg.toLowerCase().contains('username')) {
-        error = 'That username is already taken.';
-      } else {
-        error = 'Could not create account. Please try again.';
-      }
+    } on FirebaseAuthException catch (e2) {
+      error = _mapAuthError(e2, isLogin: false);
+      notifyListeners();
+      return false;
+    } catch (_) {
+      error = 'Could not create account. Please try again.';
       notifyListeners();
       return false;
     }
@@ -74,25 +65,112 @@ class AppState extends ChangeNotifier {
 
   Future<bool> login(String email, String password) async {
     error = null;
-    final u = await db.login(email: email, password: password);
-    if (u == null) {
-      error = 'Invalid email or password.';
+    final e = email.trim().toLowerCase();
+    try {
+      final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(email: e, password: password);
+      final user = cred.user;
+      if (user == null) {
+        error = 'Invalid email or password.';
+        notifyListeners();
+        return false;
+      }
+      currentUser = await db.syncFirebaseUser(id: user.uid, email: user.email ?? e, displayName: user.displayName);
+      await refresh();
+      return true;
+    } on FirebaseAuthException catch (e2) {
+      error = _mapAuthError(e2, isLogin: true);
+      notifyListeners();
+      return false;
+    } catch (_) {
+      error = 'Could not sign in. Check your details.';
       notifyListeners();
       return false;
     }
-    currentUser = u;
-    await _persistSession(u.id);
-    await refresh();
-    return true;
+  }
+
+  Future<bool> resetPassword(String email) async {
+    error = null;
+    final e = email.trim().toLowerCase();
+    if (e.isEmpty || !e.contains('@')) { error = 'Enter your email to reset.'; notifyListeners(); return false; }
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: e);
+      return true;
+    } on FirebaseAuthException catch (e2) {
+      error = _mapAuthError(e2, isLogin: true);
+      notifyListeners();
+      return false;
+    } catch (_) {
+      error = 'Could not send reset email. Please try again.';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  String _mapAuthError(FirebaseAuthException e, {required bool isLogin}) {
+    switch (e.code) {
+      case 'invalid-email':
+        return 'Enter a valid email.';
+      case 'email-already-in-use':
+        return 'That email is already registered.';
+      case 'weak-password':
+        return 'Password must be at least 8 characters.';
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+      case 'invalid-password':
+        return isLogin ? 'Invalid email or password.' : 'Could not create account. Please check the password.';
+      case 'operation-not-allowed':
+        return 'Email/password sign-in is not enabled for this project yet. Enable Email/Password in Firebase Console > Authentication.';
+      case 'user-disabled':
+        return 'This account is disabled.';
+      case 'network-request-failed':
+        return 'Network unavailable. Check your connection and try again.';
+      case 'too-many-requests':
+        return 'Too many attempts. Try again later.';
+      default:
+        return isLogin ? 'Could not sign in. Check your details.' : 'Could not create account. Try a different email or username.';
+    }
   }
 
   Future<void> logout() async {
-    await _clearSession();
+    await FirebaseAuth.instance.signOut();
     currentUser = null;
     feed = [];
     myTracks = [];
     error = null;
     notifyListeners();
+  }
+
+  Future<String?> signInWithGoogle() async {
+    if (currentUser != null) {
+      return 'Sign out first before signing in with Google.';
+    }
+    try {
+      final googleUser = await GoogleSignIn().signIn();
+      if (googleUser == null) {
+        return 'Google sign-in cancelled.';
+      }
+      final googleAuth = await googleUser.authentication;
+      final cred = GoogleAuthProvider.credential(
+        idToken: googleAuth.idToken,
+        accessToken: googleAuth.accessToken,
+      );
+      await FirebaseAuth.instance.signInWithCredential(cred);
+      final authState = await FirebaseAuth.instance.authStateChanges().first.timeout(
+        const Duration(milliseconds: 4000),
+        onTimeout: () => null,
+      );
+      final user = authState ?? FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        currentUser = await db.syncFirebaseUser(id: user.uid, email: user.email ?? '', displayName: user.displayName);
+        await refresh();
+      }
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _mapAuthError(e, isLogin: true);
+    } catch (_) {
+      return 'Could not sign in with Google. Try again.';
+    }
   }
 
   Future<void> refresh() async {
@@ -239,3 +317,5 @@ class AppState extends ChangeNotifier {
     return db.artistStats(currentUser!.id);
   }
 }
+
+

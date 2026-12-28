@@ -1,4 +1,4 @@
-﻿name: lx_music
+name: lx_music
 description: LX Music - premium music streaming and creator platform by LX Obsidian Labs.
 publish_to: 'none'
 version: 0.1.0+1
@@ -27,6 +27,9 @@ dependencies:
   intl: ^0.19.0
   mime: ^1.0.6
   image_picker: ^1.1.2
+  firebase_core: ^5.3.0
+  firebase_auth: ^7.2.0
+  google_sign_in: ^6.2.1
 
 dev_dependencies:
   flutter_test:

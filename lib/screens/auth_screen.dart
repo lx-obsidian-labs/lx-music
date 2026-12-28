@@ -135,6 +135,27 @@ class _AuthScreenState extends State<AuthScreen> {
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : Text(isLogin ? 'Sign in' : 'Create account'),
                   ),
+                  TextButton(
+                    onPressed: busy ? null : () async {
+                      final error = await context.read<AppState>().signInWithGoogle();
+                      if (error != null) {
+                        setState(() => msg = error);
+                      } else {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(builder: (_) => const HomeShell()),
+                        );
+                      }
+                    },
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.g_mobiledata, size: 28),
+                        SizedBox(width: 8),
+                        Text('Continue with Google', style: TextStyle(fontSize: 18)),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1, color: LXColors.muted),
                   const SizedBox(height: 12),
                   TextButton(
                     onPressed: busy ? null : () => setState(() { isLogin = !isLogin; msg = null; }),
