@@ -9,6 +9,7 @@ import 'dart:io';
 
 class AppState extends ChangeNotifier {
   static const _sessionKey = 'lx_current_user_id';
+  static const _deviceLibraryId = 'device';
   final db = AppDb.instance;
   final _uuid = const Uuid();
   AppUser? currentUser;
@@ -233,9 +234,27 @@ class AppState extends ChangeNotifier {
   Future<List<Comment>> comments(Track t) => db.commentsForTrack(t.id);
 
   Future<void> recordPlay(Track t) async {
-    if (currentUser == null) return;
-    if (t.status == 'local') return; // local device plays are not catalog analytics
-    await db.recordPlay(currentUser!.id, t.id);
+    await db.recordListening(_deviceLibraryId, t);
+    notifyListeners();
+  }
+
+  Future<bool> isFavorite(Track track) =>
+      db.isFavorite(_deviceLibraryId, track.id);
+
+  Future<void> toggleFavorite(Track track) async {
+    await db.toggleFavorite(_deviceLibraryId, track);
+    notifyListeners();
+  }
+
+  Future<List<Track>> favoriteTracks() =>
+      db.favoriteTracks(_deviceLibraryId);
+
+  Future<List<Track>> recentTracks({int limit = 100}) =>
+      db.recentTracks(_deviceLibraryId, limit: limit);
+
+  Future<void> clearListeningHistory() async {
+    await db.clearListeningHistory(_deviceLibraryId);
+    notifyListeners();
   }
 
   Future<void> createPlaylist(String name) async {
