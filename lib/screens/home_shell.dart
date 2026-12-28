@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/player_service.dart';
+import '../state/app_state.dart';
 import '../theme.dart';
 import 'feed_screen.dart';
 import 'discover_screen.dart';
@@ -25,6 +26,12 @@ class _HomeShellState extends State<HomeShell> {
     super.initState();
     player = PlayerService();
     player.init();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    player.onTrackStarted ??= context.read<AppState>().recordPlay;
   }
 
   @override
