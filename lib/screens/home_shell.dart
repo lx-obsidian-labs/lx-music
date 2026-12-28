@@ -8,6 +8,7 @@ import 'upload_screen.dart';
 import 'activity_screen.dart';
 import 'profile_screen.dart';
 import 'player_screen.dart';
+import '../widgets/track_artwork.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -102,14 +103,7 @@ class _MiniPlayer extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(10, 9, 6, 8),
                 child: Row(
                   children: [
-                    Container(
-                      width: 42, height: 42,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        gradient: const LinearGradient(colors: [LXColors.electricBlue, Color(0xFF253A70), Color(0xFF171B29)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                      ),
-                      child: const Icon(Icons.graphic_eq_rounded, color: Colors.white, size: 23),
-                    ),
+                    SizedBox(width: 46, height: 46, child: TrackArtwork(trackId: t.id, artworkPath: t.artworkPath, radius: 12, compact: true)),
                     const SizedBox(width: 11),
                     Expanded(
                       child: Column(
