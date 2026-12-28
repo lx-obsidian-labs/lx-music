@@ -59,7 +59,12 @@ class ActivityScreen extends StatelessWidget {
               final created = (n['created_at'] as String?) ?? '';
               final when = created.length >= 16 ? created.substring(0, 16).replaceFirst('T', ' ') : created;
               return ListTile(
-                leading: Icon(_iconForType(type), color: LXColors.electricBlue),
+                leading: Container(
+                  width: 44, height: 44,
+                  decoration: BoxDecoration(color: LXColors.electricBlue.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: LXColors.electricBlue.withValues(alpha: 0.18))),
+                  child: Icon(_iconForType(type), color: LXColors.electricBlue, size: 21),
+                ),
                 title: Text((n['message'] as String?) ?? ''),
                 subtitle: Text(when.isEmpty ? (type ?? 'activity') : '${type ?? 'activity'} · $when', style: const TextStyle(color: LXColors.muted)),
               );
