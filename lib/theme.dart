@@ -1,75 +1,92 @@
 import 'package:flutter/material.dart';
 
 class LXColors {
-  static const obsidian = Color(0xFF0B0B0F);
-  static const electricBlue = Color(0xFF2E6BFF);
-  static const surface = Color(0xFF15151C);
-  static const surface2 = Color(0xFF1D1D27);
-  static const muted = Color(0xFF8A8A96);
-  static const text = Color(0xFFF5F5F7);
-  static const danger = Color(0xFFFF4D6D);
-  static const success = Color(0xFF35D07F);
-  static const border = Color(0xFF2A2A36);
+  static const obsidian = Color(0xFF090A0F);
+  static const electricBlue = Color(0xFF3978FF);
+  static const blueGlow = Color(0xFF1747A8);
+  static const surface = Color(0xFF12141C);
+  static const surface2 = Color(0xFF1A1D28);
+  static const surface3 = Color(0xFF222635);
+  static const muted = Color(0xFF9299AA);
+  static const text = Color(0xFFF5F7FC);
+  static const danger = Color(0xFFFF5574);
+  static const success = Color(0xFF42D99A);
+  static const border = Color(0xFF292E3D);
 }
 
 ThemeData lxTheme() {
   final base = ThemeData.dark(useMaterial3: true);
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(18));
   return base.copyWith(
     scaffoldBackgroundColor: LXColors.obsidian,
     colorScheme: const ColorScheme.dark(
       primary: LXColors.electricBlue,
-      secondary: LXColors.electricBlue,
+      secondary: Color(0xFF8CAEFF),
       surface: LXColors.surface,
       error: LXColors.danger,
       onPrimary: Colors.white,
       onSurface: LXColors.text,
     ),
+    textTheme: base.textTheme.apply(bodyColor: LXColors.text, displayColor: LXColors.text).copyWith(
+      headlineLarge: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1.1),
+      headlineMedium: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.7),
+      titleLarge: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.35),
+      titleMedium: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      bodyMedium: const TextStyle(fontSize: 14, height: 1.45),
+    ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: LXColors.obsidian,
-      foregroundColor: LXColors.text,
-      elevation: 0,
-      centerTitle: false,
+      backgroundColor: LXColors.obsidian, foregroundColor: LXColors.text,
+      elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
+      titleTextStyle: TextStyle(color: LXColors.text, fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.5),
     ),
     cardTheme: CardThemeData(
-      color: LXColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: LXColors.border),
-      ),
+      color: LXColors.surface, elevation: 0, margin: EdgeInsets.zero,
+      shape: shape.copyWith(side: const BorderSide(color: LXColors.border)),
     ),
     inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: LXColors.surface2,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: LXColors.border),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: LXColors.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: LXColors.electricBlue, width: 1.4),
-      ),
-      labelStyle: const TextStyle(color: LXColors.muted),
-      hintStyle: const TextStyle(color: LXColors.muted),
+      filled: true, fillColor: LXColors.surface2,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: LXColors.border)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: LXColors.electricBlue, width: 1.5)),
+      labelStyle: const TextStyle(color: LXColors.muted), hintStyle: const TextStyle(color: LXColors.muted),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: LXColors.electricBlue,
-        foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+        backgroundColor: LXColors.electricBlue, foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(52), elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
       ),
     ),
-    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-      backgroundColor: Color(0xFF101016),
-      selectedItemColor: LXColors.electricBlue,
-      unselectedItemColor: LXColors.muted,
-      type: BottomNavigationBarType.fixed,
-      showUnselectedLabels: true,
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: LXColors.text, minimumSize: const Size.fromHeight(50),
+        side: const BorderSide(color: LXColors.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 70, backgroundColor: const Color(0xFF0E1017),
+      indicatorColor: LXColors.electricBlue.withValues(alpha: 0.16), elevation: 0,
+      labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+        fontSize: 11, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w500,
+        color: states.contains(WidgetState.selected) ? LXColors.text : LXColors.muted,
+      )),
+      iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+        color: states.contains(WidgetState.selected) ? LXColors.electricBlue : LXColors.muted, size: 22,
+      )),
+    ),
+    sliderTheme: base.sliderTheme.copyWith(
+      activeTrackColor: LXColors.electricBlue, inactiveTrackColor: LXColors.surface3,
+      thumbColor: Colors.white, overlayColor: LXColors.electricBlue.withValues(alpha: 0.14), trackHeight: 3,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: LXColors.surface3,
+      contentTextStyle: const TextStyle(color: LXColors.text, fontWeight: FontWeight.w600),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     dividerColor: LXColors.border,
   );
