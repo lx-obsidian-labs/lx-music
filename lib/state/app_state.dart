@@ -18,15 +18,22 @@ class AppState extends ChangeNotifier {
 
   Future<void> init() async {
     await db.db;
-    final authState = await FirebaseAuth.instance.authStateChanges().first.timeout(
-      const Duration(milliseconds: 4000),
-      onTimeout: () => null,
-    );
-    final user = authState ?? FirebaseAuth.instance.currentUser;
     currentUser = null;
-    if (user != null) {
-      currentUser = await db.syncFirebaseUser(id: user.uid, email: user.email ?? '', displayName: user.displayName);
-      await refresh();
+    try {
+      final authState = await FirebaseAuth.instance.authStateChanges().first.timeout(
+        const Duration(milliseconds: 4000),
+        onTimeout: () => null,
+      );
+      final user = authState ?? FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        currentUser = await db.syncFirebaseUser(id: user.uid, email: user.email ?? '', displayName: user.displayName);
+        await refresh();
+      }
+    } catch (e) {
+      // Keep the app usable when Firebase is unavailable; authentication
+      // actions can report their own errors from the sign-in screen.
+      error = 'Authentication is temporarily unavailable. You can retry after launch.';
+      debugPrint('LX Music auth startup failed: $e');
     }
     notifyListeners();
   }
