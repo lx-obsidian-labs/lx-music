@@ -5,6 +5,7 @@ import '../services/player_service.dart';
 import '../theme.dart';
 import 'player_screen.dart';
 import 'auth_screen.dart';
+import '../widgets/track_artwork.dart';
 
 class ProfileScreen extends StatelessWidget {
   final PlayerService player;
@@ -91,7 +92,7 @@ class ProfileScreen extends StatelessWidget {
               else
                 ...app.myTracks.map((t) => Card(
                       child: ListTile(
-                        leading: const Icon(Icons.audiotrack_rounded, color: LXColors.electricBlue),
+                        leading: SizedBox(width: 54, height: 54, child: TrackArtwork(trackId: t.id, artworkPath: t.artworkPath, radius: 12, compact: true)),
                         title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text('${t.artistName} · ${t.status} · fp ${t.fingerprint.length > 10 ? t.fingerprint.substring(0, 10) : t.fingerprint}…', style: const TextStyle(color: LXColors.muted)),
                         trailing: IconButton(
@@ -118,7 +119,7 @@ class ProfileScreen extends StatelessWidget {
                     children: pls
                         .map((p) => Card(
                               child: ListTile(
-                                leading: const Icon(Icons.queue_music_rounded, color: LXColors.electricBlue),
+                                leading: Container(width: 46, height: 46, decoration: BoxDecoration(color: LXColors.electricBlue.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.queue_music_rounded, color: LXColors.electricBlue)),
                                 title: Text(p['name'] as String),
                                 subtitle: const Text('Playlist'),
                                 trailing: const Icon(Icons.chevron_right),
@@ -189,7 +190,7 @@ Future<void> _openPlaylist(BuildContext context, AppState app, PlayerService pla
               itemBuilder: (c, i) {
                 final t = tracks[i];
                 return ListTile(
-                  leading: const Icon(Icons.music_note, color: LXColors.electricBlue),
+                  leading: SizedBox(width: 50, height: 50, child: TrackArtwork(trackId: t.id, artworkPath: t.artworkPath, radius: 12, compact: true)),
                   title: Text(t.title),
                   subtitle: Text(t.artistName, style: const TextStyle(color: LXColors.muted)),
                   trailing: const Icon(Icons.play_arrow_rounded),
