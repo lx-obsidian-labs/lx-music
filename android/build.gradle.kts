@@ -18,6 +18,19 @@ subprojects {
 subprojects {
     project.evaluationDependsOn(":app")
     plugins.withId("com.android.library") {
+        // Keep every Android library plugin aligned with the app compile SDK.
+        // Newer AndroidX metadata (including flutter_plugin_android_lifecycle)
+        // rejects library modules that remain on an older compile SDK.
+        val androidExtension = extensions.findByName("android")
+        androidExtension?.javaClass?.methods
+            ?.firstOrNull {
+                (it.name == "setCompileSdk" || it.name == "setCompileSdkVersion") &&
+                    it.parameterCount == 1 &&
+                    (it.parameterTypes[0] == Int::class.javaPrimitiveType ||
+                        it.parameterTypes[0] == Int::class.java)
+            }
+            ?.invoke(androidExtension, 36)
+
         if (name == "on_audio_query_android") {
             val androidExtension = extensions.findByName("android")
             val namespaceSetter = androidExtension?.javaClass?.methods?.firstOrNull {
