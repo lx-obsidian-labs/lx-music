@@ -10,7 +10,7 @@ flutter test
 flutter build apk --debug
 ```
 
-Test registration/login/logout, local session restoration, database persistence, file picker behavior, invalid/oversized/corrupt audio, duplicate fingerprints, playback queue, permissions and app restart recovery. Add manual device checks for shuffle, Repeat Off/All/One with Autoplay Next both enabled and disabled, queue selection, sleep timer expiry/cancellation, notification controls, lock-screen controls, audio focus and background playback.
+Test registration/login/logout, local session restoration, database persistence, file picker behavior, invalid/oversized/corrupt audio, duplicate fingerprints, playback queue, permissions and app restart recovery. Verify shuffle/repeat/playback-speed preferences survive app restart and that playback speed changes actual output rate. Add manual device checks for shuffle, Repeat Off/All/One with Autoplay Next both enabled and disabled, queue selection, sleep timer expiry/cancellation, notification controls, lock-screen controls, audio focus and background playback.
 
 ## Backend checks
 ```bash
