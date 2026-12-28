@@ -6,6 +6,7 @@ import '../services/player_service.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import 'player_screen.dart';
+import '../widgets/track_artwork.dart';
 
 class LibraryScreen extends StatefulWidget {
   final PlayerService player;
@@ -125,12 +126,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       final t = tracks[i];
                       return Card(
                         child: ListTile(
-                          leading: const Icon(Icons.library_music_rounded, color: LXColors.electricBlue),
+                          leading: SizedBox(width: 54, height: 54, child: TrackArtwork(trackId: t.id, radius: 12, compact: true)),
                           title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                           subtitle: Text('${s.artist ?? 'Unknown artist'} · ${s.album ?? 'Unknown album'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LXColors.muted)),
                           trailing: IconButton(
                             tooltip: 'Play local track',
-                            icon: const Icon(Icons.play_arrow_rounded),
+                            icon: const Icon(Icons.play_circle_fill_rounded, color: LXColors.electricBlue, size: 29),
                             onPressed: () {
                               widget.player.playTrack(t, list: tracks, at: i);
                               Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
