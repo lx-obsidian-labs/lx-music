@@ -125,6 +125,24 @@ class PlayerScreen extends StatelessWidget {
                 color: p.shuffleEnabled ? LXColors.electricBlue : LXColors.muted,
                 icon: const Icon(Icons.shuffle_rounded),
               ),
+              PopupMenuButton<double>(
+                tooltip: 'Playback speed',
+                onSelected: p.setPlaybackSpeed,
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 0.5, child: Text('0.5×')),
+                  PopupMenuItem(value: 0.75, child: Text('0.75×')),
+                  PopupMenuItem(value: 1.0, child: Text('Normal · 1.0×')),
+                  PopupMenuItem(value: 1.25, child: Text('1.25×')),
+                  PopupMenuItem(value: 1.5, child: Text('1.5×')),
+                  PopupMenuItem(value: 1.75, child: Text('1.75×')),
+                  PopupMenuItem(value: 2.0, child: Text('2.0×')),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                  child: Text('${p.playbackSpeed.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\\.$'), '')}×',
+                    style: const TextStyle(color: LXColors.muted, fontSize: 12, fontWeight: FontWeight.w800)),
+                ),
+              ),
               IconButton(
                 tooltip: p.repeatMode == 0 ? 'Repeat off' : p.repeatMode == 1 ? 'Repeat all' : 'Repeat one',
                 onPressed: p.cycleRepeatMode,
