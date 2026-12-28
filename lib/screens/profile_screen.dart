@@ -55,7 +55,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: const Text('Profile'),
         actions: [
-          IconButton(tooltip: 'Settings', icon: const Icon(PhosphorIcons.gearSix()), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+          IconButton(tooltip: 'Settings', icon: const Icon(PhosphorIcons.gearSix()), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: const SettingsScreen())))),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
