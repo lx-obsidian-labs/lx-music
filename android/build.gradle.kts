@@ -23,17 +23,20 @@ subprojects {
         // and AAR metadata checks are created. This avoids late afterEvaluate
         // mutations and aligns every Android library with the app's API 36.
         val androidComponents = extensions.findByName("androidComponents")
+        val actionClass = org.gradle.api.Action::class.java
         val finalizeDsl = androidComponents?.javaClass?.methods?.firstOrNull {
-            it.name == "finalizeDsl" && it.parameterCount == 1
+            it.name == "finalizeDsl" &&
+                it.parameterCount == 1 &&
+                it.parameterTypes[0].isAssignableFrom(actionClass)
         }
         check(finalizeDsl != null) {
-            "Android Components finalizeDsl API not found for module $path"
+            "Android Components finalizeDsl(Action) API not found for module $path"
         }
 
         val modulePath = path
         val enforceCompileSdk = object : org.gradle.api.Action<Any> {
             override fun execute(androidExtension: Any) {
-                val extensionClass = (androidExtension as Any).javaClass
+                val extensionClass = androidExtension.javaClass
                 val compileSdkSetter = extensionClass.methods.firstOrNull {
                     it.name == "setCompileSdk" &&
                         it.parameterCount == 1 &&
