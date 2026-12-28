@@ -33,11 +33,11 @@ subprojects {
     }
 }
 
-// Apply after every plugin project has completed its own Android DSL setup.
-// Some Flutter plugins set compileSdk=34 in their own build files; configuring
-// only when the Android plugin is first applied is too early and gets overwritten.
-gradle.projectsEvaluated {
-    allprojects {
+// Override library plugin SDK levels after each plugin's build script has
+// configured its Android DSL, but before Gradle finalizes the project model.
+// This keeps older Flutter plugins (for example file_picker) on API 36.
+subprojects {
+    afterEvaluate {
         extensions.findByType(com.android.build.api.dsl.LibraryExtension::class.java)
             ?.compileSdk = 36
     }
