@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/player_service.dart';
 import '../theme.dart';
+import '../widgets/track_artwork.dart';
 
 class PlayerScreen extends StatelessWidget {
   final Track track;
@@ -33,22 +34,20 @@ class PlayerScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
           child: Column(children: [
             Container(
-              width: artSize, height: artSize, padding: const EdgeInsets.all(1.5),
+              width: artSize, height: artSize, padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(34),
                 gradient: const LinearGradient(colors: [LXColors.electricBlue, Color(0xFF31436B), Color(0xFF171A25)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                boxShadow: [BoxShadow(color: LXColors.electricBlue.withValues(alpha: 0.16), blurRadius: 55, offset: const Offset(0, 22))]),
-              child: Container(
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(33),
-                  gradient: const LinearGradient(colors: [Color(0xFF202B45), Color(0xFF111520)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
-                child: Stack(alignment: Alignment.center, children: [
-                  Positioned(top: 22, right: 24, child: Icon(Icons.graphic_eq_rounded, size: 42, color: Colors.white.withValues(alpha: 0.10))),
-                  Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.album_rounded, size: 118, color: Color(0xFFB9C9EF)),
-                    const SizedBox(height: 18),
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 22),
-                      child: Text(t.title.toUpperCase(), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
-                  ]),
+                boxShadow: [BoxShadow(color: LXColors.electricBlue.withValues(alpha: 0.20), blurRadius: 55, offset: const Offset(0, 22))]),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(32),
+                child: Stack(fit: StackFit.expand, children: [
+                  TrackArtwork(trackId: t.id, artworkPath: t.artworkPath, radius: 0),
+                  DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                    colors: [Colors.black.withValues(alpha: 0.04), Colors.transparent, Colors.black.withValues(alpha: 0.65)]))),
+                  Positioned(top: 20, right: 22, child: Icon(Icons.graphic_eq_rounded, size: 40, color: Colors.white.withValues(alpha: 0.68))),
+                  Positioned(left: 18, right: 18, bottom: 22, child: Text(t.title,
+                    maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 0.4, shadows: [Shadow(color: Colors.black87, blurRadius: 12)]))),
                 ]),
               ),
             ),
