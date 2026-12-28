@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:on_audio_query/on_audio_query.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
@@ -90,7 +89,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Local library'),
-        actions: [IconButton(tooltip: 'Rescan', onPressed: hasPermission ? _scan : _check, icon: const Icon(PhosphorIcons.arrowsClockwise()))],
+        actions: [IconButton(tooltip: 'Rescan', onPressed: hasPermission ? _scan : _check, icon: const Icon(Icons.refresh))],
       ),
       body: !hasPermission
           ? Center(
@@ -99,7 +98,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(PhosphorIcons.folderOpen(), size: 64, color: LXColors.muted),
+                    const Icon(Icons.folder_open, size: 64, color: LXColors.muted),
                     const SizedBox(height: 12),
                     const Text(
                       'Allow audio access to scan music on your device. Local files stay on your device and are never auto-uploaded to LX Music.',
@@ -132,7 +131,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           subtitle: Text('${s.artist ?? 'Unknown artist'} · ${s.album ?? 'Unknown album'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LXColors.muted)),
                           trailing: IconButton(
                             tooltip: 'Play local track',
-                            icon: const Icon(PhosphorIcons.playCircle(PhosphorIconsStyle.fill), color: LXColors.electricBlue, size: 29),
+                            icon: const Icon(Icons.play_circle, color: LXColors.electricBlue, size: 29),
                             onPressed: () {
                               widget.player.playTrack(t, list: tracks, at: i);
                               Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
