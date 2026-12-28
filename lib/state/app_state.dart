@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../services/db.dart';
 import '../services/scan_service.dart';
+import '../services/lx_api_client.dart';
 import 'dart:io';
 
 class AppState extends ChangeNotifier {
@@ -13,6 +14,10 @@ class AppState extends ChangeNotifier {
   AppUser? currentUser;
   List<Track> feed = [];
   List<Track> myTracks = [];
+  List<Track> remoteCatalogue = [];
+  bool remoteLoading = false;
+  String? remoteCatalogueError;
+  final LxApiClient _api = LxApiClient();
   bool loading = false;
   String? error;
 
@@ -93,6 +98,31 @@ class AppState extends ChangeNotifier {
     myTracks = [];
     error = null;
     notifyListeners();
+  }
+
+  Future<void> refreshRemoteCatalogue() async {
+    if (LxApiConfig.rawBaseUrl.trim().isEmpty) {
+      remoteCatalogueError = 'Online catalogue is not configured in this build.';
+      notifyListeners();
+      return;
+    }
+    remoteLoading = true;
+    remoteCatalogueError = null;
+    notifyListeners();
+    try {
+      final rows = await _api.catalogue();
+      remoteCatalogue = rows.map((row) => Track.fromRemote(
+        row,
+        streamUrl: _api.streamUrl('${row['id']}'),
+      )).toList(growable: false);
+    } catch (e) {
+      remoteCatalogueError = e is LxApiException
+          ? e.message
+          : 'Could not load the online catalogue. Check your connection and try again.';
+    } finally {
+      remoteLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<void> refresh() async {
