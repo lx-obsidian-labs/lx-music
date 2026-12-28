@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Configured at build time:
 /// flutter build apk --dart-define=LX_API_BASE_URL=https://api.example.com
@@ -27,6 +28,26 @@ class LxApiConfig {
   }
 }
 
+abstract class LxTokenStore {
+  Future<String?> read();
+  Future<void> write(String token);
+  Future<void> clear();
+}
+
+class SecureLxTokenStore implements LxTokenStore {
+  SecureLxTokenStore([FlutterSecureStorage? storage])
+      : _storage = storage ?? const FlutterSecureStorage();
+  final FlutterSecureStorage _storage;
+  static const _key = 'lx_music_api_token';
+
+  @override
+  Future<String?> read() => _storage.read(key: _key);
+  @override
+  Future<void> write(String token) => _storage.write(key: _key, value: token);
+  @override
+  Future<void> clear() => _storage.delete(key: _key);
+}
+
 class LxApiException implements Exception {
   final int statusCode;
   final String message;
@@ -40,17 +61,35 @@ class LxApiException implements Exception {
 /// existing local-first AppState until the server/client identity migration
 /// and a deployed API have been verified.
 class LxApiClient {
-  LxApiClient({Uri? baseUri, http.Client? client})
+  LxApiClient({Uri? baseUri, http.Client? client, LxTokenStore? tokenStore})
       : _baseUri = baseUri,
-        _client = client ?? http.Client();
+        _client = client ?? http.Client(),
+        _tokenStore = tokenStore ?? SecureLxTokenStore();
 
   final Uri? _baseUri;
   final http.Client _client;
+  final LxTokenStore _tokenStore;
   String? _token;
 
   Uri get _root => _baseUri ?? LxApiConfig.baseUri;
   String? get token => _token;
-  set token(String? value) => _token = value;
+
+  Future<void> restoreSession() async {
+    _token = await _tokenStore.read();
+  }
+
+  Future<void> clearSession() async {
+    _token = null;
+    await _tokenStore.clear();
+  }
+
+  Future<void> _saveToken(Map<String, dynamic> result) async {
+    _token = result['token'] as String?;
+    if (_token == null || _token!.isEmpty) {
+      throw LxApiException(500, 'The server did not return a session token.');
+    }
+    await _tokenStore.write(_token!);
+  }
 
   Uri _uri(String path) {
     final root = _root;
@@ -117,7 +156,7 @@ class LxApiClient {
       'password': password,
       'role': artist ? 'artist' : 'listener',
     });
-    _token = result['token'] as String?;
+    await _saveToken(result);
     return result;
   }
 
