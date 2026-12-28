@@ -19,13 +19,7 @@ subprojects {
 subprojects {
     project.evaluationDependsOn(":app")
 
-    // AndroidX metadata for current Flutter plugins requires API 36.
-    // Configure the Android library DSL directly; reflective setter lookup
-    // silently missed the AGP 9 library extension and left plugins on API 34.
     plugins.withId("com.android.library") {
-        extensions.findByType(com.android.build.api.dsl.LibraryExtension::class.java)
-            ?.compileSdk = 36
-
         if (name == "on_audio_query_android") {
             extensions.findByType(com.android.build.api.dsl.LibraryExtension::class.java)
                 ?.namespace = "com.lucasjosino.on_audio_query"
@@ -36,6 +30,16 @@ subprojects {
                     targetCompatibility = JavaVersion.VERSION_17
                 }
         }
+    }
+}
+
+// Apply after every plugin project has completed its own Android DSL setup.
+// Some Flutter plugins set compileSdk=34 in their own build files; configuring
+// only when the Android plugin is first applied is too early and gets overwritten.
+gradle.projectsEvaluated {
+    allprojects {
+        extensions.findByType(com.android.build.api.dsl.LibraryExtension::class.java)
+            ?.compileSdk = 36
     }
 }
 
