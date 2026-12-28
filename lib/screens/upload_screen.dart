@@ -1,4 +1,7 @@
 import 'dart:io';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as p;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +17,7 @@ class UploadScreen extends StatefulWidget {
 
 class _UploadScreenState extends State<UploadScreen> {
   File? file;
+  File? artwork;
   String? fileName;
   int? fileSize;
   final title = TextEditingController();
@@ -47,6 +51,25 @@ class _UploadScreenState extends State<UploadScreen> {
     desc.dispose();
     rights.dispose();
     super.dispose();
+  }
+
+  Future<void> pickArtwork() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1400,
+      maxHeight: 1400,
+      imageQuality: 88,
+    );
+    if (picked == null) return;
+    final dir = await getApplicationDocumentsDirectory();
+    final artworkDir = Directory(p.join(dir.path, 'lx_music_artwork'));
+    await artworkDir.create(recursive: true);
+    final extension = p.extension(picked.path).isEmpty ? '.jpg' : p.extension(picked.path);
+    final saved = await File(picked.path).copy(
+      p.join(artworkDir.path, 'cover_${DateTime.now().microsecondsSinceEpoch}$extension'),
+    );
+    if (!mounted) return;
+    setState(() => artwork = saved);
   }
 
   Future<void> pick() async {
@@ -90,6 +113,7 @@ class _UploadScreenState extends State<UploadScreen> {
       description: desc.text,
       ownershipDeclared: owns,
       rightsStatement: rightsText,
+      artworkPath: artwork?.path,
     );
     if (!mounted) return;
     setState(() => busy = false);
@@ -97,9 +121,10 @@ class _UploadScreenState extends State<UploadScreen> {
       setState(() { msg = err; ok = false; });
     } else {
       setState(() {
-        msg = 'Scan passed and your track was published. It is tagged to your artist profile and visible in the feed.';
+        msg = 'Local file checks passed. Your track has been saved to this device’s LX Music catalog. It is not uploaded to a shared streaming service.';
         ok = true;
         file = null;
+        artwork = null;
         fileName = null;
         fileSize = null;
         title.clear();
@@ -136,6 +161,35 @@ class _UploadScreenState extends State<UploadScreen> {
               padding: const EdgeInsets.only(top: 8),
               child: Text('Selected: $fileName (${_formatBytes(fileSize!)})', style: const TextStyle(color: LXColors.muted, fontSize: 12)),
             ),
+          const SizedBox(height: 12),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: LXColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: LXColors.border)),
+            child: Row(children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 68, height: 68,
+                  child: artwork == null
+                      ? Container(color: LXColors.surface3, child: const Icon(Icons.image_outlined, color: LXColors.muted, size: 28))
+                      : Image.file(artwork!, fit: BoxFit.cover),
+                ),
+              ),
+              const SizedBox(width: 13),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Cover artwork', style: TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 3),
+                Text(artwork == null ? 'Add a square image to make your track stand out.' : 'Artwork selected and saved privately on this device.',
+                  style: const TextStyle(color: LXColors.muted, fontSize: 11, height: 1.35)),
+              ])),
+              IconButton.filledTonal(
+                tooltip: artwork == null ? 'Choose cover artwork' : 'Change cover artwork',
+                onPressed: busy ? null : pickArtwork,
+                icon: Icon(artwork == null ? Icons.add_photo_alternate_rounded : Icons.edit_rounded),
+              ),
+            ]),
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: title,

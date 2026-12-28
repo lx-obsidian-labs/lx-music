@@ -2,21 +2,23 @@ name: Android APK
 
 on:
   push:
-    branches: [main, "fix/**"]
+    branches: [main, "fix/**", "enhance/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "fix/**"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Keep commits in order instead of cancelling a build every time a batch of
+# small GitHub API commits lands on the same branch.
 concurrency:
   group: lx-music-android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   android-apk:
-    name: Build LX Music Android APK
+    name: Validate and build LX Music Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -38,6 +40,15 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      - name: Test backend upload validation
+        run: node --test backend/test/*.test.js
+
+      - name: Analyze Dart source
+        run: flutter analyze lib test --no-fatal-infos
+
+      - name: Run Flutter tests
+        run: flutter test
+
       - name: Build installable Android APK
         run: flutter build apk --release
 
@@ -48,11 +59,3 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
-
-      - name: Analyze Dart source
-        if: always()
-        run: flutter analyze lib --no-fatal-infos
-
-      - name: Run Flutter tests
-        if: always()
-        run: flutter test

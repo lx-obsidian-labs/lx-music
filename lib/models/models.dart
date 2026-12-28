@@ -28,7 +28,35 @@ class Track {
   final String ownershipDeclaration;
   final DateTime createdAt;
   final int plays;
-  Track({required this.id,required this.ownerUserId,required this.artistName,required this.artistProfileId,required this.title,this.genre,this.description,required this.filePath,this.artworkPath,required this.durationMs,required this.fingerprint,required this.status,required this.ownershipDeclaration,required this.createdAt,this.plays=0});
+  final String? remoteStreamUrl;
+  bool get isRemote => remoteStreamUrl != null && remoteStreamUrl!.isNotEmpty;
+  Track({required this.id,required this.ownerUserId,required this.artistName,required this.artistProfileId,required this.title,this.genre,this.description,required this.filePath,this.artworkPath,required this.durationMs,required this.fingerprint,required this.status,required this.ownershipDeclaration,required this.createdAt,this.plays=0,this.remoteStreamUrl});
+  factory Track.fromRemote(Map<String, dynamic> data, {required String streamUrl}) {
+    final rawDate = data['created_at'];
+    final parsedDate = rawDate is String ? DateTime.tryParse(rawDate) : null;
+    final rawDuration = data['duration_seconds'];
+    final seconds = rawDuration is num ? rawDuration.toInt() : int.tryParse('${rawDuration}') ?? 0;
+    return Track(
+      id: '${data['id']}',
+      ownerUserId: '',
+      artistName: (data['artist_name'] as String?)?.trim().isNotEmpty == true
+          ? data['artist_name'] as String
+          : (data['artist_username'] as String? ?? 'LX Artist'),
+      artistProfileId: '${data['artist_id'] ?? ''}',
+      title: (data['title'] as String?) ?? 'Untitled track',
+      genre: data['genre'] as String?,
+      description: data['description'] as String?,
+      filePath: '',
+      durationMs: seconds * 1000,
+      fingerprint: '',
+      status: 'remote',
+      ownershipDeclaration: '',
+      createdAt: parsedDate ?? DateTime.now(),
+      plays: data['plays'] is num ? (data['plays'] as num).toInt() : 0,
+      remoteStreamUrl: streamUrl,
+    );
+  }
+
   Map<String,Object?> toMap()=>{'id':id,'owner_user_id':ownerUserId,'artist_name':artistName,'artist_profile_id':artistProfileId,'title':title,'genre':genre,'description':description,'file_path':filePath,'artwork_path':artworkPath,'duration_ms':durationMs,'fingerprint':fingerprint,'status':status,'ownership_declaration':ownershipDeclaration,'created_at':createdAt.toIso8601String(),'plays':plays};
   static Track fromMap(Map<String,Object?> m)=>Track(id:m['id'] as String,ownerUserId:m['owner_user_id'] as String,artistName:m['artist_name'] as String,artistProfileId:m['artist_profile_id'] as String,title:m['title'] as String,genre:m['genre'] as String?,description:m['description'] as String?,filePath:m['file_path'] as String,artworkPath:m['artwork_path'] as String?,durationMs:(m['duration_ms'] as int?)??0,fingerprint:m['fingerprint'] as String,status:m['status'] as String,ownershipDeclaration:(m['ownership_declaration'] as String?)??'',createdAt:DateTime.parse(m['created_at'] as String),plays:(m['plays'] as int?)??0);
 }

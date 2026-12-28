@@ -16,7 +16,7 @@ class AppDb {
     if (_db != null) return _db!;
     final dir = await getApplicationDocumentsDirectory();
     final path = p.join(dir.path, 'lx_music.db');
-    _db = await openDatabase(path, version: 1, onCreate: _create);
+    _db = await openDatabase(path, version: 2, onCreate: _create, onUpgrade: _upgrade);
     return _db!;
   }
 
@@ -33,6 +33,17 @@ class AppDb {
     await d.execute('''CREATE TABLE playlist_tracks(playlist_id TEXT,track_id TEXT,added_at TEXT,PRIMARY KEY(playlist_id,track_id))''');
     await d.execute('''CREATE TABLE listening_history(id TEXT PRIMARY KEY,user_id TEXT,track_id TEXT,played_at TEXT)''');
     await d.execute('''CREATE TABLE notifications(id TEXT PRIMARY KEY,user_id TEXT,type TEXT,message TEXT,created_at TEXT,read_flag INTEGER DEFAULT 0)''');
+    await _createPersonalLibraryTables(d);
+  }
+
+  Future<void> _upgrade(Database d, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) await _createPersonalLibraryTables(d);
+  }
+
+  Future<void> _createPersonalLibraryTables(Database d) async {
+    await d.execute('''CREATE TABLE IF NOT EXISTS library_tracks(id TEXT PRIMARY KEY,owner_user_id TEXT,artist_name TEXT,artist_profile_id TEXT,title TEXT,genre TEXT,description TEXT,file_path TEXT,artwork_path TEXT,duration_ms INTEGER,fingerprint TEXT,status TEXT,ownership_declaration TEXT,created_at TEXT,plays INTEGER DEFAULT 0)''');
+    await d.execute('''CREATE TABLE IF NOT EXISTS library_favorites(user_id TEXT,track_id TEXT,created_at TEXT,PRIMARY KEY(user_id,track_id))''');
+    await d.execute('CREATE INDEX IF NOT EXISTS idx_listening_history_user_played ON listening_history(user_id, played_at DESC)');
   }
 
   String hashPassword(String password, String salt) {
@@ -125,7 +136,79 @@ class AppDb {
   Future<List<Comment>> commentsForTrack(String trackId) async { final d=await db; final r=await d.query('comments', where:'track_id=?', whereArgs:[trackId], orderBy:'created_at DESC'); return r.map(Comment.fromMap).toList(); }
   Future<void> addComment(Comment c) async { final d=await db; await d.insert('comments', c.toMap()); }
 
-  Future<void> recordPlay(String userId, String trackId) async { final d=await db; await d.insert('listening_history', {'id':_uuid.v4(),'user_id':userId,'track_id':trackId,'played_at':DateTime.now().toIso8601String()}); await d.rawUpdate('UPDATE tracks SET plays = plays + 1 WHERE id=?',[trackId]); }
+  Future<void> saveLibraryTrack(Track track) async {
+    final d = await db;
+    await d.insert('library_tracks', track.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<bool> isFavorite(String userId, String trackId) async {
+    final d = await db;
+    final rows = await d.query('library_favorites',
+        where: 'user_id=? AND track_id=?', whereArgs: [userId, trackId], limit: 1);
+    return rows.isNotEmpty;
+  }
+
+  Future<void> toggleFavorite(String userId, Track track) async {
+    final d = await db;
+    await saveLibraryTrack(track);
+    if (await isFavorite(userId, track.id)) {
+      await d.delete('library_favorites',
+          where: 'user_id=? AND track_id=?', whereArgs: [userId, track.id]);
+    } else {
+      await d.insert('library_favorites', {
+        'user_id': userId,
+        'track_id': track.id,
+        'created_at': DateTime.now().toIso8601String(),
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    }
+  }
+
+  Future<List<Track>> favoriteTracks(String userId) async {
+    final d = await db;
+    final rows = await d.rawQuery('''
+      SELECT t.* FROM library_tracks t
+      INNER JOIN library_favorites f ON f.track_id=t.id
+      WHERE f.user_id=? ORDER BY f.created_at DESC
+    ''', [userId]);
+    return rows.map(Track.fromMap).toList();
+  }
+
+  Future<void> recordListening(String userId, Track track) async {
+    final d = await db;
+    await saveLibraryTrack(track);
+    await d.insert('listening_history', {
+      'id': _uuid.v4(),
+      'user_id': userId,
+      'track_id': track.id,
+      'played_at': DateTime.now().toIso8601String(),
+    });
+    await d.rawUpdate('UPDATE tracks SET plays = plays + 1 WHERE id=?', [track.id]);
+    await d.rawDelete('''
+      DELETE FROM listening_history WHERE user_id=? AND id NOT IN (
+        SELECT id FROM listening_history WHERE user_id=?
+        ORDER BY played_at DESC LIMIT 500
+      )
+    ''', [userId, userId]);
+  }
+
+  Future<List<Track>> recentTracks(String userId, {int limit = 100}) async {
+    final d = await db;
+    final rows = await d.rawQuery('''
+      SELECT t.* FROM library_tracks t
+      INNER JOIN (
+        SELECT track_id, MAX(played_at) AS last_played
+        FROM listening_history WHERE user_id=?
+        GROUP BY track_id
+      ) h ON h.track_id=t.id
+      ORDER BY h.last_played DESC LIMIT ?
+    ''', [userId, limit]);
+    return rows.map(Track.fromMap).toList();
+  }
+
+  Future<void> clearListeningHistory(String userId) async {
+    final d = await db;
+    await d.delete('listening_history', where: 'user_id=?', whereArgs: [userId]);
+  }
 
   Future<List<Map<String,Object?>>> playlistsForUser(String userId) async { final d=await db; return d.query('playlists', where:'user_id=?', whereArgs:[userId], orderBy:'created_at DESC'); }
   Future<String> createPlaylist(String userId, String name) async { final d=await db; final id=_uuid.v4(); await d.insert('playlists', {'id':id,'user_id':userId,'name':name,'created_at':DateTime.now().toIso8601String()}); return id; }
