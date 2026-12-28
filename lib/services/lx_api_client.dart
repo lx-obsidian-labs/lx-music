@@ -177,8 +177,6 @@ class LxApiClient {
 
   Future<Map<String, dynamic>> currentUser() => _get('/api/auth/me', auth: true);
 
-  String streamUrl(String trackId) => _uri('/api/tracks/${Uri.encodeComponent(trackId)}/stream').toString();
-
   String streamUrl(String trackId) => _uri('/api/tracks/$trackId/stream').toString();
 
   Future<List<Map<String, dynamic>>> catalogue() async {
