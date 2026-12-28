@@ -30,16 +30,14 @@ subprojects {
                     targetCompatibility = JavaVersion.VERSION_17
                 }
         }
-    }
-}
 
-// Override library plugin SDK levels after each plugin's build script has
-// configured its Android DSL, but before Gradle finalizes the project model.
-// This keeps older Flutter plugins (for example file_picker) on API 36.
-subprojects {
-    afterEvaluate {
-        extensions.findByType(com.android.build.api.dsl.LibraryExtension::class.java)
-            ?.compileSdk = 36
+        // finalizeDsl runs after the plugin's android {} block has configured
+        // its library DSL, but before AGP reads compileSdk for variant creation.
+        extensions.findByType(
+            com.android.build.api.variant.LibraryAndroidComponentsExtension::class.java
+        )?.finalizeDsl { libraryExtension ->
+            libraryExtension.compileSdk = 36
+        }
     }
 }
 
