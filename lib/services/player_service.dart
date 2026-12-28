@@ -24,6 +24,7 @@ class PlayerService extends ChangeNotifier {
   Timer? _sleepTimer;
   DateTime? sleepTimerEndsAt;
   String? playbackError;
+  Future<void> Function(Track track)? onTrackStarted;
 
   Future<void> init() {
     if (_initialized) return Future<void>.value();
@@ -113,6 +114,7 @@ class PlayerService extends ChangeNotifier {
         await player.setFilePath(t.filePath);
       }
       await player.play();
+      await onTrackStarted?.call(t);
     } catch (e) {
       playbackError = t.isRemote
           ? 'Could not stream this track. Check your connection or try again.'
