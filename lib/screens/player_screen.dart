@@ -174,16 +174,38 @@ class PlayerScreen extends StatelessWidget {
                     child: SizedBox(
                       height: MediaQuery.sizeOf(sheetContext).height * 0.55,
                       child: Column(children: [
-                        const Padding(padding: EdgeInsets.all(18), child: Text('UP NEXT', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5))),
-                        Expanded(child: ListView.builder(
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 16, 12, 8),
+                          child: Row(children: [
+                            const Expanded(child: Text('UP NEXT', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5))),
+                            TextButton.icon(
+                              onPressed: p.queue.length <= 1 ? null : p.clearUpcoming,
+                              icon: const Icon(Icons.clear_all_rounded, size: 17),
+                              label: const Text('Clear upcoming'),
+                            ),
+                          ]),
+                        ),
+                        Expanded(child: ReorderableListView.builder(
+                          padding: const EdgeInsets.only(bottom: 12),
                           itemCount: p.queue.length,
+                          onReorder: p.moveQueueItem,
                           itemBuilder: (_, i) {
                             final item = p.queue[i];
                             return ListTile(
+                              key: ValueKey('queue_${item.id}_$i'),
                               leading: SizedBox(width: 46, height: 46, child: TrackArtwork(trackId: item.id, artworkPath: item.artworkPath, radius: 8)),
                               title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                               subtitle: Text(item.artistName, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              trailing: i == p.index ? const Icon(Icons.equalizer_rounded, color: LXColors.electricBlue) : null,
+                              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                                if (i == p.index) const Icon(Icons.equalizer_rounded, color: LXColors.electricBlue),
+                                IconButton(
+                                  tooltip: 'Remove from queue',
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(Icons.close_rounded, size: 19),
+                                  onPressed: () => p.removeQueueItem(i),
+                                ),
+                                const Icon(Icons.drag_handle_rounded, color: LXColors.muted),
+                              ]),
                               onTap: () { Navigator.pop(sheetContext); p.playTrack(item, list: p.queue, at: i); },
                             );
                           },
