@@ -10,7 +10,7 @@ flutter test
 flutter build apk --debug
 ```
 
-Test registration/login/logout, local session restoration, database persistence, file picker behavior, invalid/oversized/corrupt audio, duplicate fingerprints, playback queue, permissions and app restart recovery.
+Test registration/login/logout, **Google Sign-In (Continue with Google)**, local session restoration, database persistence, file picker behavior, invalid/oversized/corrupt audio, duplicate fingerprints, playback queue, permissions and app restart recovery.
 
 ## Backend checks
 ```bash

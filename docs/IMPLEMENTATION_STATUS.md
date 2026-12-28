@@ -8,7 +8,7 @@
 | Flutter app bootstrap/state | Implemented in source | lib/main.dart, lib/state/app_state.dart |
 | Local client database | Implemented in source | lib/services/db.dart |
 | Local audio playback | Implemented in source | PlayerService uses local file paths |
-| Client authentication | Prototype implementation | Local SQLite auth and Shared Preferences session |
+| Client authentication | Implemented in source | Local SQLite auth, Shared Preferences session, **Google Sign-In** |
 | Client upload workflow | Prototype implementation | Local file checks and local track persistence |
 | Express backend | Implemented in source | backend/src/server.js |
 | Backend authentication | Implemented in source | bcryptjs + JWT routes |

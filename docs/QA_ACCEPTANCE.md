@@ -8,6 +8,7 @@
 
 ## Core flows (manual/device)
 - [ ] Register (listener/artist), login, logout
+- [ ] Login with Google (Continue with Google button)
 - [ ] Upload owned audio: scan passes, track appears in My uploads/feed
 - [ ] Upload duplicate: blocked with clear message
 - [ ] Upload without rights declaration: blocked
@@ -21,6 +22,7 @@
 - [ ] No secrets/keys in repo or APK
 - [ ] Ownership declaration stored; scan verdict stored
 - [ ] Only approved/published tracks public
+- [ ] Google Sign-In uses OAuth 2.0; verify no raw tokens stored locally
 
 ## Evidence
 Record command outputs, APK path/SHA256, device tested, pass/fail per item.
