@@ -101,18 +101,30 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     leading: SizedBox(width: 56, height: 56, child: TrackArtwork(trackId: t.id, artworkPath: t.artworkPath, radius: 13, compact: true)),
                     title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${t.artistName} · ${t.genre?.isNotEmpty == true ? t.genre : 'Original'} · ${t.plays} plays', style: const TextStyle(color: LXColors.muted)),
-                    trailing: IconButton(
-                      tooltip: 'Play',
-                      icon: Container(width: 38, height: 38, decoration: BoxDecoration(color: LXColors.electricBlue.withValues(alpha: 0.13), shape: BoxShape.circle), child: const Icon(Icons.play_arrow, color: LXColors.electricBlue, size: 23)),
-                      onPressed: () {
-                        widget.player.playTrack(t, list: source, at: source.indexOf(t));
-                        context.read<AppState>().recordPlay(t);
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
-                      },
-                    ),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      FutureBuilder<bool>(
+                        future: app.isFavorite(t),
+                        builder: (context, snapshot) => IconButton(
+                          tooltip: snapshot.data == true ? 'Remove from favourites' : 'Add to favourites',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => app.toggleFavorite(t),
+                          icon: Icon(snapshot.data == true ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                            color: snapshot.data == true ? LXColors.electricBlue : LXColors.muted, size: 20),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Play',
+                        icon: Container(width: 38, height: 38, decoration: BoxDecoration(color: LXColors.electricBlue.withValues(alpha: 0.13), shape: BoxShape.circle), child: const Icon(Icons.play_arrow, color: LXColors.electricBlue, size: 23)),
+                        onPressed: () {
+                          widget.player.playTrack(t, list: source, at: source.indexOf(t));
+                          app.recordPlay(t);
+                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
+                        },
+                      ),
+                    ]),
                     onTap: () {
                       widget.player.playTrack(t, list: source, at: source.indexOf(t));
-                      context.read<AppState>().recordPlay(t);
+                      app.recordPlay(t);
                       Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
                     },
                   ),
@@ -147,14 +159,27 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   leading: SizedBox(width: 56, height: 56, child: TrackArtwork(trackId: t.id, artworkPath: t.artworkPath, radius: 13, compact: true)),
                   title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text('${t.artistName} · ${t.genre?.isNotEmpty == true ? t.genre : 'Original'} · ${t.plays} plays', style: const TextStyle(color: LXColors.muted)),
-                  trailing: IconButton(
-                    tooltip: 'Play online track',
-                    icon: const Icon(Icons.play_circle_fill_rounded, color: LXColors.electricBlue, size: 34),
-                    onPressed: () {
-                      widget.player.playTrack(t, list: app.remoteCatalogue, at: app.remoteCatalogue.indexOf(t));
-                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
-                    },
-                  ),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    FutureBuilder<bool>(
+                      future: app.isFavorite(t),
+                      builder: (context, snapshot) => IconButton(
+                        tooltip: snapshot.data == true ? 'Remove from favourites' : 'Add to favourites',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => app.toggleFavorite(t),
+                        icon: Icon(snapshot.data == true ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                          color: snapshot.data == true ? LXColors.electricBlue : LXColors.muted, size: 20),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Play online track',
+                      icon: const Icon(Icons.play_circle_fill_rounded, color: LXColors.electricBlue, size: 32),
+                      onPressed: () {
+                        widget.player.playTrack(t, list: app.remoteCatalogue, at: app.remoteCatalogue.indexOf(t));
+                        app.recordPlay(t);
+                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
+                      },
+                    ),
+                  ]),
                   onTap: () {
                     widget.player.playTrack(t, list: app.remoteCatalogue, at: app.remoteCatalogue.indexOf(t));
                     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
