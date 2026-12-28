@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 import '../services/player_service.dart';
 import '../theme.dart';
@@ -43,7 +42,7 @@ class SettingsScreen extends StatelessWidget {
             border: Border.all(color: LXColors.electricBlue.withValues(alpha: .35)),
           ),
           child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(PhosphorIcons.slidersHorizontal(PhosphorIconsStyle.fill), color: Color(0xFF8CAEFF), size: 27),
+            Icon(Icons.tune, color: Color(0xFF8CAEFF), size: 27),
             SizedBox(height: 12),
             Text('Make LX Music yours', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
             SizedBox(height: 5),
@@ -55,7 +54,7 @@ class SettingsScreen extends StatelessWidget {
           SwitchListTile.adaptive(
             value: player.autoplayNext,
             activeColor: LXColors.electricBlue,
-            secondary: const Icon(PhosphorIcons.skipForward(), color: LXColors.electricBlue),
+            secondary: const Icon(Icons.skip_next, color: LXColors.electricBlue),
             title: const Text('Autoplay next track'),
             subtitle: const Text(
               'Continue to the next item when the current track finishes.',
@@ -66,7 +65,7 @@ class SettingsScreen extends StatelessWidget {
         ]),
         _section('Privacy & storage', [
           const ListTile(
-            leading: Icon(PhosphorIcons.deviceMobile(), color: LXColors.electricBlue),
+            leading: Icon(Icons.smartphone, color: LXColors.electricBlue),
             title: Text('On-device library'),
             subtitle: Text(
               'Your account, uploads, playlists and local catalog are currently stored on this device. They are not synced to other users.',
@@ -75,7 +74,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           const ListTile(
-            leading: Icon(PhosphorIcons.shieldCheck(), color: LXColors.electricBlue),
+            leading: Icon(Icons.verified_user, color: LXColors.electricBlue),
             title: Text('Creator rights'),
             subtitle: Text(
               'Only upload music you own or are licensed to distribute. Automated file checks do not establish copyright ownership.',
@@ -85,7 +84,7 @@ class SettingsScreen extends StatelessWidget {
         ]),
         _section('About', [
           const ListTile(
-            leading: Icon(PhosphorIcons.musicNotesPlus(), color: LXColors.electricBlue),
+            leading: Icon(Icons.library_music, color: LXColors.electricBlue),
             title: Text('LX Music'),
             subtitle: Text('Version 0.1.0 · Developed by LX Obsidian Labs', style: TextStyle(color: LXColors.muted, fontSize: 12)),
           ),
