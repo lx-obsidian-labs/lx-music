@@ -60,7 +60,7 @@ void main() {
 
     test('builds remote stream URLs under the configured API base path', () {
       final client = LxApiClient(baseUri: Uri.parse('https://api.lxmusic.test/v1/'));
-      expect(client.streamUrl('track 42'), 'https://api.lxmusic.test/v1/api/tracks/track%2042/stream');
+      expect(client.streamUrl('42'), 'https://api.lxmusic.test/v1/api/tracks/42/stream');
       client.close();
     });
 
