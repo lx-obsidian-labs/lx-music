@@ -72,6 +72,27 @@ class PlayerScreen extends StatelessWidget {
                 ]),
               ),
             ]),
+            if (p.playbackError != null) ...[
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: LXColors.danger.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: LXColors.danger.withValues(alpha: 0.25)),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.wifi_off_rounded, color: LXColors.danger, size: 19),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(p.playbackError!, style: const TextStyle(color: LXColors.text, fontSize: 12))),
+                  TextButton(
+                    onPressed: () => p.playTrack(t),
+                    child: const Text('Retry'),
+                  ),
+                ]),
+              ),
+            ],
             const SizedBox(height: 22),
             Slider(value: value.isNaN ? 0.0 : value,
               onChanged: (v) => p.seek(Duration(milliseconds: (dur.inMilliseconds * v).toInt()))),
