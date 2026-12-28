@@ -186,6 +186,7 @@ class PlayerScreen extends StatelessWidget {
                           ]),
                         ),
                         Expanded(child: ReorderableListView.builder(
+                          buildDefaultDragHandles: false,
                           padding: const EdgeInsets.only(bottom: 12),
                           itemCount: p.queue.length,
                           onReorder: p.moveQueueItem,
@@ -204,7 +205,13 @@ class PlayerScreen extends StatelessWidget {
                                   icon: const Icon(Icons.close_rounded, size: 19),
                                   onPressed: () => p.removeQueueItem(i),
                                 ),
-                                const Icon(Icons.drag_handle_rounded, color: LXColors.muted),
+                                ReorderableDragStartListener(
+                                  index: i,
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(8),
+                                    child: Icon(Icons.drag_handle_rounded, color: LXColors.muted),
+                                  ),
+                                ),
                               ]),
                               onTap: () { Navigator.pop(sheetContext); p.playTrack(item, list: p.queue, at: i); },
                             );
