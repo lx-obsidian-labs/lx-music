@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -39,16 +39,64 @@ class AppDb {
     return sha256.convert(utf8.encode('$salt::$password')).toString();
   }
 
-  Future<AppUser> register({required String email, required String username, required String password, required String displayName, bool isArtist=false}) async {
+  Future<AppUser> register({String? id, required String email, required String username, String? password, required String displayName, bool isArtist=false}) async {
     final d = await db;
-    final id = _uuid.v4();
+    final userId = id ?? _uuid.v4();
     final now = DateTime.now();
-    final user = AppUser(id:id,email:email.trim().toLowerCase(),username:username.trim(),displayName:displayName.trim(),isArtist:isArtist,createdAt:now);
+    final user = AppUser(id:userId,email:email.trim().toLowerCase(),username:username.trim(),displayName:displayName.trim(),isArtist:isArtist,createdAt:now);
     await d.insert('users', user.toMap());
-    await d.insert('auth', {'id':_uuid.v4(),'user_id':id,'password_hash':hashPassword(password, id)});
-    if (isArtist) {
-      await d.insert('artist_profiles', {'id':_uuid.v4(),'user_id':id,'artist_name':displayName.trim(),'bio':'','cover_path':null,'verified':0,'created_at':now.toIso8601String()});
+    if (password != null && password.isNotEmpty) {
+      await d.insert('auth', {'id':_uuid.v4(),'user_id':userId,'password_hash':hashPassword(password, userId)});
     }
+    if (isArtist) {
+      await d.insert('artist_profiles', {'id':_uuid.v4(),'user_id':userId,'artist_name':displayName.trim(),'bio':'','cover_path':null,'verified':0,'created_at':now.toIso8601String()});
+    }
+    return user;
+  }
+
+  /// Creates or refreshes the local profile associated with a Firebase identity.
+  /// Firebase remains the source of truth for credentials; no password is stored locally.
+  Future<AppUser> syncFirebaseUser({required String id, required String email, String? displayName}) async {
+    final d = await db;
+    final cleanEmail = email.trim().toLowerCase();
+    final existingById = await d.query('users', where: 'id=?', whereArgs: [id], limit: 1);
+    if (existingById.isNotEmpty) {
+      final current = AppUser.fromMap(existingById.first);
+      final updatedName = (displayName ?? '').trim();
+      if (cleanEmail.isNotEmpty || updatedName.isNotEmpty) {
+        await d.update('users', {
+          if (cleanEmail.isNotEmpty) 'email': cleanEmail,
+          if (updatedName.isNotEmpty) 'display_name': updatedName,
+        }, where: 'id=?', whereArgs: [id]);
+      }
+      return (await getUser(id)) ?? current;
+    }
+
+    // Preserve an existing local profile with the same email rather than
+    // creating a duplicate row that would orphan its tracks and relationships.
+    if (cleanEmail.isNotEmpty) {
+      final byEmail = await d.query('users', where: 'email=?', whereArgs: [cleanEmail], limit: 1);
+      if (byEmail.isNotEmpty) return AppUser.fromMap(byEmail.first);
+    }
+
+    final base = cleanEmail.contains('@') ? cleanEmail.split('@').first : 'listener';
+    var username = base.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+    if (username.length < 3) username = 'listener';
+    var candidate = username;
+    var suffix = 1;
+    while ((await d.query('users', where: 'username=?', whereArgs: [candidate], limit: 1)).isNotEmpty) {
+      candidate = '${username}_${suffix++}';
+    }
+    final name = (displayName ?? '').trim();
+    final user = AppUser(
+      id: id,
+      email: cleanEmail,
+      username: candidate,
+      displayName: name.isEmpty ? (base.isEmpty ? 'Listener' : base) : name,
+      isArtist: false,
+      createdAt: DateTime.now(),
+    );
+    await d.insert('users', user.toMap());
     return user;
   }
 
