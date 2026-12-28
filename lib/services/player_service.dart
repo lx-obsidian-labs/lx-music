@@ -60,7 +60,7 @@ class PlayerService extends ChangeNotifier {
         duration: Duration(milliseconds: track.durationMs),
         artworkPath: track.artworkPath,
       )).toList(growable: false);
-      final currentIndex = queue.isEmpty ? 0 : queue.indexWhere((track) => track.id == t.id).clamp(0, queue.length - 1);
+      final currentIndex = queue.isEmpty ? 0 : queue.indexWhere((track) => track.id == t.id).clamp(0, queue.length - 1).toInt();
       await audioHandler.publishTrack(
         audioHandler.mediaItemFor(
           id: t.id,
@@ -141,7 +141,7 @@ class PlayerService extends ChangeNotifier {
 
   @override
   void dispose() {
-    if (_initialized) audioHandler.disposeHandler();
+    if (_initialized) unawaited(audioHandler.disposeHandler());
     player.dispose();
     super.dispose();
   }
