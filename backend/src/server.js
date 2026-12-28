@@ -233,6 +233,73 @@ app.get('/api/tracks', async (req, res) => {
   res.json({ tracks });
 });
 
+app.get('/api/me/tracks', authenticate, async (req, res) => {
+  const db = getDb();
+  const tracks = await db.all(
+    `SELECT t.*, ap.artist_name, u.username as artist_username
+     FROM tracks t
+     JOIN artist_profiles ap ON t.artist_id = ap.id
+     JOIN users u ON ap.user_id = u.id
+     WHERE ap.user_id = ?
+     ORDER BY t.created_at DESC`,
+    [req.user.id]
+  );
+  res.json({ tracks: tracks.map((track) => ({
+    ...track,
+    stream_url: track.scan_status === 'approved'
+      ? `${process.env.BASE_URL || ''}/api/tracks/${track.id}/stream`
+      : null,
+  })) });
+});
+
+app.get('/api/me/stats', authenticate, async (req, res) => {
+  const db = getDb();
+  const stats = await db.get(
+    `SELECT COUNT(DISTINCT t.id) AS tracks,
+            COALESCE(SUM(t.plays), 0) AS plays,
+            (SELECT COUNT(*) FROM likes l JOIN tracks lt ON lt.id = l.track_id
+             JOIN artist_profiles lap ON lap.id = lt.artist_id WHERE lap.user_id = ?) AS likes,
+            (SELECT COUNT(*) FROM follows f JOIN artist_profiles ap ON ap.id = f.following_id
+             WHERE ap.user_id = ?) AS followers
+     FROM tracks t JOIN artist_profiles ap ON ap.id = t.artist_id
+     WHERE ap.user_id = ?`,
+    [req.user.id, req.user.id, req.user.id]
+  );
+  res.json({ stats: stats || { tracks: 0, plays: 0, likes: 0, followers: 0 } });
+});
+
+app.post('/api/tracks/:id/play', authenticate, async (req, res) => {
+  const db = getDb();
+  const track = await db.get(
+    "SELECT id FROM tracks WHERE id = ? AND scan_status = 'approved'",
+    [req.params.id]
+  );
+  if (!track) return res.status(404).json({ error: 'Approved track not found' });
+  await db.run('INSERT INTO listening_history (user_id, track_id) VALUES (?, ?)', [req.user.id, track.id]);
+  await db.run('UPDATE tracks SET plays = plays + 1 WHERE id = ?', [track.id]);
+  res.status(204).end();
+});
+
+app.patch('/api/admin/tracks/:id/review', authenticate, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Administrator access required' });
+  const decision = req.body.decision;
+  if (!['approved', 'rejected'].includes(decision)) {
+    return res.status(400).json({ error: 'Decision must be approved or rejected' });
+  }
+  const db = getDb();
+  const track = await db.get('SELECT id, artist_id FROM tracks WHERE id = ?', [req.params.id]);
+  if (!track) return res.status(404).json({ error: 'Track not found' });
+  await db.run('UPDATE tracks SET scan_status = ?, updated_at = datetime(\'now\') WHERE id = ?', [decision, track.id]);
+  await db.run('INSERT INTO moderation_reviews (track_id, reviewer_id, decision, notes) VALUES (?, ?, ?, ?)',
+    [track.id, req.user.id, decision === 'approved' ? 'upheld' : 'overturned', String(req.body.notes || '').slice(0, 2000)]);
+  const owner = await db.get('SELECT user_id FROM artist_profiles WHERE id = ?', [track.artist_id]);
+  if (owner) {
+    await db.run('INSERT INTO notifications (user_id, type, message) VALUES (?, ?, ?)',
+      [owner.user_id, 'moderation', `Your track review is complete: ${decision}.`]);
+  }
+  res.json({ id: track.id, scan_status: decision });
+});
+
 app.get('/api/tracks/:id', async (req, res) => {
   const db = getDb();
   const track = await db.get(
