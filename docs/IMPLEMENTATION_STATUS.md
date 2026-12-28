@@ -29,7 +29,9 @@
 - Backend hardening prevents public admin-role registration, requires a strong production JWT secret, supports a production CORS allowlist, keeps raw uploads off the public static path and holds new uploads for review instead of auto-approving them.
 - Added an `audio_service` media handler connected to `just_audio`, publishing current track metadata and queue state for Android media controls.
 - Wired notification/lock-screen play, pause, seek, previous and next actions to the existing player queue. Android media service and foreground media-playback permissions are declared in the manifest.
-- Added shuffle, three repeat modes, a queue sheet and a sleep timer to the player UI.
+- Added shuffle, three repeat modes, a queue sheet, sleep timer and playback-speed selection (0.5×–2.0×) to the player UI.
+- Shuffle, repeat mode and playback speed are persisted in app preferences and restored during player initialization.
+- Player initialization now shares one in-flight future to avoid concurrent AudioService setup; stream subscriptions are cancelled during disposal to reduce lifecycle leaks.
 - Repeat One now restarts the current track even when Autoplay Next is disabled; Repeat All advances/wraps independently of that preference. With Repeat Off, disabling Autoplay Next stops at track completion.
 - Sleep-timer copy now avoids showing a stale minute count; the timer still pauses playback at its scheduled deadline.
 - CI run #224 passed backend upload-validation tests, Dart analysis, Flutter tests and Android release APK packaging. Artifact `lx-music-android-apk-224` was uploaded.
