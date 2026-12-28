@@ -57,6 +57,31 @@ void main() {
       restoredClient.close();
     });
 
+    test('artist profile creation uses the authenticated API', () async {
+      final tokenStore = MemoryTokenStore()..value = 'artist-session';
+      final client = LxApiClient(
+        baseUri: Uri.parse('https://api.lxmusic.test'),
+        tokenStore: tokenStore,
+        client: MockClient((request) async {
+          expect(request.url.path, '/api/artists');
+          expect(request.headers['Authorization'], 'Bearer artist-session');
+          expect(jsonDecode(request.body), {
+            'artist_name': 'LX Artist',
+            'bio': 'Independent creator',
+          });
+          return http.Response(jsonEncode({'id': 12, 'artist_name': 'LX Artist'}), 201);
+        }),
+      );
+
+      await client.restoreSession();
+      final profile = await client.createArtistProfile(
+        artistName: ' LX Artist ',
+        bio: ' Independent creator ',
+      );
+      expect(profile['id'], 12);
+      client.close();
+    });
+
     test('surfaces API error messages', () async {
       final client = LxApiClient(
         baseUri: Uri.parse('https://api.lxmusic.test'),
