@@ -82,6 +82,40 @@ void main() {
       client.close();
     });
 
+    test('creates an artist profile only when one does not exist', () async {
+      final requests = <http.Request>[];
+      final client = LxApiClient(
+        baseUri: Uri.parse('https://api.lxmusic.test'),
+        tokenStore: MemoryTokenStore()..value = 'artist-session',
+        client: MockClient((request) async {
+          requests.add(request);
+          if (request.url.path == '/api/me/artist') {
+            return http.Response(jsonEncode({'error': 'Artist profile not found'}), 404);
+          }
+          return http.Response(jsonEncode({
+            'id': 23,
+            'artist_name': 'LX Artist',
+            'bio': 'Independent creator',
+          }), 201);
+        }),
+      );
+
+      await client.restoreSession();
+      final profile = await client.ensureArtistProfile(
+        artistName: 'LX Artist',
+        bio: 'Independent creator',
+      );
+
+      expect(profile['id'], 23);
+      expect(requests.map((request) => request.url.path), [
+        '/api/me/artist',
+        '/api/artists',
+      ]);
+      expect(requests.every((request) =>
+          request.headers['Authorization'] == 'Bearer artist-session'), isTrue);
+      client.close();
+    });
+
     test('surfaces API error messages', () async {
       final client = LxApiClient(
         baseUri: Uri.parse('https://api.lxmusic.test'),
