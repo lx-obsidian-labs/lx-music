@@ -12,6 +12,7 @@ class PlayerService extends ChangeNotifier {
   int index = 0;
   bool _initialized = false;
   bool autoplayNext = true;
+  String? playbackError;
 
   Future<void> init() async {
     if (_initialized) return;
@@ -38,6 +39,7 @@ class PlayerService extends ChangeNotifier {
       index = found >= 0 ? found : 0;
     }
     current = t;
+    playbackError = null;
     notifyListeners();
     try {
       if (t.isRemote) {
@@ -47,7 +49,11 @@ class PlayerService extends ChangeNotifier {
       }
       await player.play();
     } catch (e) {
+      playbackError = t.isRemote
+          ? 'Could not stream this track. Check your connection or try again.'
+          : 'This audio file could not be played.';
       debugPrint('Playback error: $e');
+      notifyListeners();
     }
   }
 
