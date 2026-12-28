@@ -40,11 +40,15 @@ class PlayerService extends ChangeNotifier {
     player.playerStateStream.listen((_) => notifyListeners());
     player.positionStream.listen((_) => notifyListeners());
     player.processingStateStream.listen((state) {
-      if (state == ProcessingState.completed && autoplayNext) {
+      if (state == ProcessingState.completed) {
+        // Repeat modes are explicit playback choices and take precedence over
+        // the general Autoplay Next preference.
         if (repeatMode == 2 && current != null) {
           player.seek(Duration.zero).then((_) => player.play());
-        } else {
+        } else if (autoplayNext || repeatMode == 1) {
           next();
+        } else {
+          notifyListeners();
         }
       } else {
         notifyListeners();
@@ -169,7 +173,7 @@ class PlayerService extends ChangeNotifier {
   String get sleepTimerLabel {
     final end = sleepTimerEndsAt;
     if (end == null) return 'Sleep timer';
-    return 'Sleep ${end.difference(DateTime.now()).inMinutes}m';
+    return 'Sleep timer active';
   }
 
   Future<void> prev() async {
