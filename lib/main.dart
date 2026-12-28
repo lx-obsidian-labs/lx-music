@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'theme.dart';
 import 'state/app_state.dart';
@@ -6,8 +7,19 @@ import 'screens/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+  } catch (error, stackTrace) {
+    debugPrint('LX Music Firebase initialization failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
   final state = AppState();
-  await state.init();
+  try {
+    await state.init().timeout(const Duration(seconds: 12));
+  } catch (error, stackTrace) {
+    debugPrint('LX Music startup initialization failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
   runApp(LXMusicApp(state: state));
 }
 
