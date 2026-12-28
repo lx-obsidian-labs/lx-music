@@ -39,6 +39,29 @@ function rateLimit({ windowMs, max, message }) {
 }
 const authRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'Too many sign-in attempts. Try again in 15 minutes.' });
 const uploadRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: 'Upload limit reached. Try again later.' });
+function detectAudioSignature(buffer) {
+  if (buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WAVE') return 'wav';
+  if (buffer.length >= 4 && buffer.subarray(0, 4).toString('ascii') === 'fLaC') return 'flac';
+  if (buffer.length >= 4 && buffer.subarray(0, 4).toString('ascii') === 'OggS') return 'ogg';
+  if (buffer.length >= 8 && buffer.subarray(4, 8).toString('ascii') === 'ftyp') return 'mp4';
+  if (buffer.length >= 2 && buffer[0] === 0xff && (buffer[1] & 0xf6) === 0xf0) return 'aac';
+  if (buffer.length >= 2 && buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0) return 'mpeg';
+  if (buffer.length >= 3 && buffer.subarray(0, 3).toString('ascii') === 'ID3') return 'mpeg';
+  return null;
+}
+
+function sha256File(filePath) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha256');
+    const stream = fs.createReadStream(filePath);
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('error', reject);
+    stream.on('end', () => resolve(hash.digest('hex')));
+  });
+}
+
 const PORT = process.env.PORT || 3000;
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const configuredJwtSecret = process.env.JWT_SECRET;
@@ -230,8 +253,31 @@ app.post('/api/tracks', authenticate, (req, res, next) => {
     return res.status(400).json({ error: 'Rights statement must be at least 10 characters' });
   }
 
-  const fileBuffer = fs.readFileSync(file.path);
-  const sha256 = crypto.createHash('sha256').update(fileBuffer).digest('hex');
+  // Validate the actual container signature; multipart MIME values are supplied
+  // by clients and must not be trusted as proof of file type.
+  const signatureBuffer = Buffer.alloc(16);
+  const fileDescriptor = fs.openSync(file.path, 'r');
+  let signatureLength;
+  try {
+    signatureLength = fs.readSync(fileDescriptor, signatureBuffer, 0, signatureBuffer.length, 0);
+  } finally {
+    fs.closeSync(fileDescriptor);
+  }
+  const signature = detectAudioSignature(signatureBuffer.subarray(0, signatureLength));
+  const compatibleMime = {
+    mpeg: ['audio/mpeg'],
+    wav: ['audio/wav', 'audio/x-wav'],
+    mp4: ['audio/mp4', 'audio/x-m4a'],
+    aac: ['audio/aac', 'audio/aacp'],
+    ogg: ['audio/ogg'],
+    flac: ['audio/flac', 'audio/x-flac'],
+  };
+  if (!signature || !compatibleMime[signature]?.includes(file.mimetype)) {
+    fs.unlinkSync(file.path);
+    return res.status(400).json({ error: 'The uploaded file content does not match a supported audio format.' });
+  }
+
+  const sha256 = await sha256File(file.path);
 
   const db = getDb();
   const existingFingerprint = await db.get('SELECT id FROM track_fingerprints WHERE sha256 = ?', [sha256]);
