@@ -30,23 +30,27 @@ subprojects {
             "Android Components finalizeDsl API not found for module $path"
         }
 
-        val enforceCompileSdk = org.gradle.api.Action<Any> { androidExtension ->
-            val compileSdkSetter = androidExtension.javaClass.methods.firstOrNull {
-                it.name == "setCompileSdk" &&
-                    it.parameterCount == 1 &&
-                    (it.parameterTypes[0] == Int::class.javaPrimitiveType ||
-                        it.parameterTypes[0] == Int::class.javaObjectType)
-            } ?: androidExtension.javaClass.methods.firstOrNull {
-                it.name == "compileSdkVersion" &&
-                    it.parameterCount == 1 &&
-                    (it.parameterTypes[0] == Int::class.javaPrimitiveType ||
-                        it.parameterTypes[0] == Int::class.javaObjectType)
-            }
+        val modulePath = path
+        val enforceCompileSdk = object : org.gradle.api.Action<Any> {
+            override fun execute(androidExtension: Any) {
+                val extensionClass = (androidExtension as Any).javaClass
+                val compileSdkSetter = extensionClass.methods.firstOrNull {
+                    it.name == "setCompileSdk" &&
+                        it.parameterCount == 1 &&
+                        (it.parameterTypes[0] == Int::class.javaPrimitiveType ||
+                            it.parameterTypes[0] == Int::class.javaObjectType)
+                } ?: extensionClass.methods.firstOrNull {
+                    it.name == "compileSdkVersion" &&
+                        it.parameterCount == 1 &&
+                        (it.parameterTypes[0] == Int::class.javaPrimitiveType ||
+                            it.parameterTypes[0] == Int::class.javaObjectType)
+                }
 
-            check(compileSdkSetter != null) {
-                "Unable to set compileSdk 36 for Android library module $path"
+                check(compileSdkSetter != null) {
+                    "Unable to set compileSdk 36 for Android library module $modulePath"
+                }
+                compileSdkSetter.invoke(androidExtension, 36)
             }
-            compileSdkSetter.invoke(androidExtension, 36)
         }
         finalizeDsl.invoke(androidComponents, enforceCompileSdk)
 
