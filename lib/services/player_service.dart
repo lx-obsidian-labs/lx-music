@@ -40,7 +40,11 @@ class PlayerService extends ChangeNotifier {
     current = t;
     notifyListeners();
     try {
-      await player.setFilePath(t.filePath);
+      if (t.isRemote) {
+        await player.setUrl(t.remoteStreamUrl!);
+      } else {
+        await player.setFilePath(t.filePath);
+      }
       await player.play();
     } catch (e) {
       debugPrint('Playback error: $e');
