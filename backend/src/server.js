@@ -82,11 +82,17 @@ app.post('/api/auth/register', authRateLimit, async (req, res) => {
   if (!username || !email || !password) {
     return res.status(400).json({ error: 'Username, email, and password are required' });
   }
-  if (password.length < 6) {
-    return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
+    return res.status(400).json({ error: 'Password must be between 8 and 128 characters' });
+  }
+  if (typeof username !== 'string' || username.trim().length < 3 || username.trim().length > 32 ||
+      typeof email !== 'string' || email.trim().length > 254) {
+    return res.status(400).json({ error: 'Username or email is invalid' });
   }
   const db = getDb();
-  const existing = await db.get('SELECT id FROM users WHERE email = ? OR username = ?', [email, username]);
+  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedUsername = username.trim();
+  const existing = await db.get('SELECT id FROM users WHERE email = ? OR username = ?', [normalizedEmail, normalizedUsername]);
   if (existing) {
     return res.status(409).json({ error: 'Username or email already taken' });
   }
@@ -95,10 +101,10 @@ app.post('/api/auth/register', authRateLimit, async (req, res) => {
   const userRole = role === 'artist' ? 'artist' : 'listener';
   const result = await db.run(
     'INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)',
-    [username, email, passwordHash, userRole]
+    [normalizedUsername, normalizedEmail, passwordHash, userRole]
   );
-  const token = jwt.sign({ id: result.lastID, username, role: userRole }, JWT_SECRET, { expiresIn: '30d' });
-  res.status(201).json({ token, user: { id: result.lastID, username, email, role: userRole } });
+  const token = jwt.sign({ id: result.lastID, username: normalizedUsername, role: userRole }, JWT_SECRET, { expiresIn: '30d' });
+  res.status(201).json({ token, user: { id: result.lastID, username: normalizedUsername, email: normalizedEmail, role: userRole } });
 });
 
 app.post('/api/auth/login', authRateLimit, async (req, res) => {
@@ -107,7 +113,7 @@ app.post('/api/auth/login', authRateLimit, async (req, res) => {
     return res.status(400).json({ error: 'Email and password are required' });
   }
   const db = getDb();
-  const user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
+  const user = await db.get('SELECT id, username, email, role, password_hash FROM users WHERE email = ?', [String(email).trim().toLowerCase()]);
   if (!user) {
     return res.status(401).json({ error: 'Invalid credentials' });
   }
@@ -121,8 +127,8 @@ app.post('/api/auth/login', authRateLimit, async (req, res) => {
 
 app.post('/api/artists', authenticate, async (req, res) => {
   if (req.user.role !== 'artist') return res.status(403).json({ error: 'Artist account required' });
-  const { artist_name, bio, cover_path } = req.body;
-  if (!artist_name) {
+  const { artist_name, bio } = req.body;
+  if (typeof artist_name !== 'string' || !artist_name.trim() || artist_name.trim().length > 80 || (bio && (typeof bio !== 'string' || bio.length > 2000))) {
     return res.status(400).json({ error: 'Artist name is required' });
   }
   const db = getDb();
@@ -132,9 +138,9 @@ app.post('/api/artists', authenticate, async (req, res) => {
   }
   const result = await db.run(
     'INSERT INTO artist_profiles (user_id, artist_name, bio, cover_path) VALUES (?, ?, ?, ?)',
-    [req.user.id, artist_name, bio || '', cover_path || '']
+    [req.user.id, artist_name.trim(), bio || '', '']
   );
-  res.status(201).json({ id: result.lastID, user_id: req.user.id, artist_name, bio: bio || '', cover_path: cover_path || '' });
+  res.status(201).json({ id: result.lastID, artist_name: artist_name.trim(), bio: bio || '' });
 });
 
 app.get('/api/artists/:id', async (req, res) => {
@@ -241,15 +247,14 @@ app.post('/api/tracks', authenticate, (req, res, next) => {
   // A file upload and SHA-256 match are not a copyright or safety review.
   // Keep new media private until an explicit moderation workflow approves it.
 
-  const track = await db.get('SELECT * FROM tracks WHERE id = ?', [trackResult.lastID]);
+  const track = await db.get('SELECT id, title, artist_id, scan_status FROM tracks WHERE id = ?', [trackResult.lastID]);
   res.status(201).json({
     track: {
       id: track.id,
       title: track.title,
       artist_id: track.artist_id,
       scan_status: track.scan_status,
-      file_path: track.file_path,
-      stream_url: `${process.env.BASE_URL || 'http://localhost:3000'}/api/tracks/${track.id}/stream`,
+      stream_path: track.scan_status === 'approved' ? `/api/tracks/${track.id}/stream` : null,
     },
   });
 });
@@ -270,7 +275,9 @@ app.get('/api/tracks', async (req, res) => {
 app.get('/api/me/tracks', authenticate, async (req, res) => {
   const db = getDb();
   const tracks = await db.all(
-    `SELECT t.*, ap.artist_name, u.username as artist_username
+    `SELECT t.id, t.title, t.genre, t.description, t.duration_seconds, t.plays,
+            t.scan_status, t.created_at, ap.id AS artist_id,
+            ap.artist_name, u.username AS artist_username
      FROM tracks t
      JOIN artist_profiles ap ON t.artist_id = ap.id
      JOIN users u ON ap.user_id = u.id
@@ -280,8 +287,8 @@ app.get('/api/me/tracks', authenticate, async (req, res) => {
   );
   res.json({ tracks: tracks.map((track) => ({
     ...track,
-    stream_url: track.scan_status === 'approved'
-      ? `${process.env.BASE_URL || ''}/api/tracks/${track.id}/stream`
+    stream_path: track.scan_status === 'approved'
+      ? `/api/tracks/${track.id}/stream`
       : null,
   })) });
 });
