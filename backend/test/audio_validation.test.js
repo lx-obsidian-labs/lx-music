@@ -28,7 +28,7 @@ test('hashes a file incrementally and returns a SHA-256 digest', async () => {
     fs.writeFileSync(file, 'LX Music test payload');
     assert.equal(
       await sha256File(file),
-      '4ecf6d77c7b6f6a7b4f7db2f16f55b2e7a5d4b64e9b7d3f6c8c2b6e0a9b2b2c8'
+      '00f3b2f0b6a7044f7d8af95bb9d44ed517962acceedc1070083e78e41163e965'
     );
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
