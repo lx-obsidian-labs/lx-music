@@ -342,14 +342,11 @@ app.get('/api/tracks/:id', async (req, res) => {
      FROM tracks t
      JOIN artist_profiles ap ON t.artist_id = ap.id
      JOIN users u ON ap.user_id = u.id
-     WHERE t.id = ?`,
+     WHERE t.id = ? AND t.scan_status = 'approved'`,
     [req.params.id]
   );
   if (!track) {
-    return res.status(404).json({ error: 'Track not found' });
-  }
-  if (track.scan_status !== 'approved') {
-    return res.status(403).json({ error: 'Track not publicly available' });
+    return res.status(404).json({ error: 'Approved track not found' });
   }
   res.json({ track });
 });
