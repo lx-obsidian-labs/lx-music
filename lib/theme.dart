@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class LXColors {
   static const obsidian = Color(0xFF090A0F);
@@ -16,6 +17,7 @@ class LXColors {
 
 ThemeData lxTheme() {
   final base = ThemeData.dark(useMaterial3: true);
+  final spaceGrotesk = GoogleFonts.spaceGroteskTextTheme(base.textTheme);
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(18));
   return base.copyWith(
     scaffoldBackgroundColor: LXColors.obsidian,
@@ -28,19 +30,21 @@ ThemeData lxTheme() {
       onSurface: LXColors.text,
     ),
     iconTheme: const IconThemeData(color: LXColors.muted, size: 22),
-    textTheme: base.textTheme.apply(bodyColor: LXColors.text, displayColor: LXColors.text).copyWith(
-      headlineLarge: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1.1),
-      headlineMedium: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.7),
-      titleLarge: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.35),
-      titleMedium: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-      bodyMedium: const TextStyle(fontSize: 14, height: 1.45),
+    textTheme: spaceGrotesk.apply(bodyColor: LXColors.text, displayColor: LXColors.text).copyWith(
+      headlineLarge: GoogleFonts.spaceGrotesk(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -1.35, height: 1.08),
+      headlineMedium: GoogleFonts.spaceGrotesk(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -1.0, height: 1.12),
+      titleLarge: GoogleFonts.spaceGrotesk(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.55),
+      titleMedium: GoogleFonts.spaceGrotesk(fontSize: 16, fontWeight: FontWeight.w650, letterSpacing: -0.15),
+      bodyLarge: GoogleFonts.spaceGrotesk(fontSize: 15, height: 1.5, letterSpacing: 0.05),
+      bodyMedium: GoogleFonts.spaceGrotesk(fontSize: 14, height: 1.48, letterSpacing: 0.02),
+      labelLarge: GoogleFonts.spaceGrotesk(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0.15),
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: LXColors.obsidian, foregroundColor: LXColors.text,
       elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
-      titleTextStyle: TextStyle(color: LXColors.text, fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.5),
-      iconTheme: IconThemeData(color: LXColors.text, size: 23),
-      actionsIconTheme: IconThemeData(color: LXColors.muted, size: 22),
+      titleTextStyle: GoogleFonts.spaceGrotesk(color: LXColors.text, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.6),
+      iconTheme: const IconThemeData(color: LXColors.text, size: 23),
+      actionsIconTheme: const IconThemeData(color: LXColors.muted, size: 22),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
@@ -67,7 +71,7 @@ ThemeData lxTheme() {
         backgroundColor: LXColors.electricBlue, foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(52), elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        textStyle: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700, fontSize: 15, letterSpacing: 0.1),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -75,14 +79,14 @@ ThemeData lxTheme() {
         foregroundColor: LXColors.text, minimumSize: const Size.fromHeight(50),
         side: const BorderSide(color: LXColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        textStyle: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w650),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       height: 70, backgroundColor: const Color(0xFF0E1017),
       indicatorColor: LXColors.electricBlue.withValues(alpha: 0.16), elevation: 0,
-      labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
-        fontSize: 11, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w500,
+      labelTextStyle: WidgetStateProperty.resolveWith((states) => GoogleFonts.spaceGrotesk(
+        fontSize: 11, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
         color: states.contains(WidgetState.selected) ? LXColors.text : LXColors.muted,
       )),
       iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
@@ -95,7 +99,7 @@ ThemeData lxTheme() {
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: LXColors.surface3,
-      contentTextStyle: const TextStyle(color: LXColors.text, fontWeight: FontWeight.w600),
+      contentTextStyle: GoogleFonts.spaceGrotesk(color: LXColors.text, fontWeight: FontWeight.w600),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
