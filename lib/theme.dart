@@ -27,6 +27,7 @@ ThemeData lxTheme() {
       onPrimary: Colors.white,
       onSurface: LXColors.text,
     ),
+    iconTheme: const IconThemeData(color: LXColors.muted, size: 22),
     textTheme: base.textTheme.apply(bodyColor: LXColors.text, displayColor: LXColors.text).copyWith(
       headlineLarge: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1.1),
       headlineMedium: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.7),
@@ -38,6 +39,15 @@ ThemeData lxTheme() {
       backgroundColor: LXColors.obsidian, foregroundColor: LXColors.text,
       elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
       titleTextStyle: TextStyle(color: LXColors.text, fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+      iconTheme: IconThemeData(color: LXColors.text, size: 23),
+      actionsIconTheme: IconThemeData(color: LXColors.muted, size: 22),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        foregroundColor: LXColors.text,
+        highlightColor: LXColors.electricBlue.withValues(alpha: 0.14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+      ),
     ),
     cardTheme: CardThemeData(
       color: LXColors.surface, elevation: 0, margin: EdgeInsets.zero,
@@ -50,6 +60,7 @@ ThemeData lxTheme() {
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: LXColors.border)),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: LXColors.electricBlue, width: 1.5)),
       labelStyle: const TextStyle(color: LXColors.muted), hintStyle: const TextStyle(color: LXColors.muted),
+      prefixIconColor: LXColors.muted, suffixIconColor: LXColors.muted,
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
@@ -75,7 +86,7 @@ ThemeData lxTheme() {
         color: states.contains(WidgetState.selected) ? LXColors.text : LXColors.muted,
       )),
       iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-        color: states.contains(WidgetState.selected) ? LXColors.electricBlue : LXColors.muted, size: 22,
+        color: states.contains(WidgetState.selected) ? LXColors.electricBlue : LXColors.muted, size: 23,
       )),
     ),
     sliderTheme: base.sliderTheme.copyWith(
