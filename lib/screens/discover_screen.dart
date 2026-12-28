@@ -22,6 +22,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   bool searching = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<AppState>().refreshRemoteCatalogue();
+    });
+  }
+
+  @override
   void dispose() {
     q.dispose();
     super.dispose();
@@ -109,6 +117,53 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     },
                   ),
                 )),
+          if (!searched) ...[
+            const SizedBox(height: 28),
+            Row(children: [
+              const Expanded(child: Text('LX Music online', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
+              IconButton(
+                tooltip: 'Refresh online catalogue',
+                onPressed: app.remoteLoading ? null : () => app.refreshRemoteCatalogue(),
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ]),
+            const Text('Approved music from the shared LX Music catalogue.', style: TextStyle(color: LXColors.muted, fontSize: 12)),
+            const SizedBox(height: 10),
+            if (app.remoteLoading && app.remoteCatalogue.isEmpty)
+              const Center(child: Padding(padding: EdgeInsets.all(18), child: CircularProgressIndicator()))
+            else if (app.remoteCatalogueError != null && app.remoteCatalogue.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(app.remoteCatalogueError!, style: const TextStyle(color: LXColors.muted), textAlign: TextAlign.center),
+              )
+            else if (app.remoteCatalogue.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: Text('No approved online tracks are available yet.', style: TextStyle(color: LXColors.muted)),
+              )
+            else
+              ...app.remoteCatalogue.map((t) => Card(
+                child: ListTile(
+                  leading: SizedBox(width: 56, height: 56, child: TrackArtwork(trackId: t.id, artworkPath: t.artworkPath, radius: 13, compact: true)),
+                  title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text('${t.artistName} · ${t.genre?.isNotEmpty == true ? t.genre : 'Original'} · ${t.plays} plays', style: const TextStyle(color: LXColors.muted)),
+                  trailing: IconButton(
+                    tooltip: 'Play online track',
+                    icon: const Icon(Icons.play_circle_fill_rounded, color: LXColors.electricBlue, size: 34),
+                    onPressed: () {
+                      widget.player.playTrack(t, list: app.remoteCatalogue, at: app.remoteCatalogue.indexOf(t));
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
+                    },
+                  ),
+                  onTap: () {
+                    widget.player.playTrack(t, list: app.remoteCatalogue, at: app.remoteCatalogue.indexOf(t));
+                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
+                  },
+                ),
+              )),
+            if (app.remoteCatalogueError != null && app.remoteCatalogue.isNotEmpty)
+              Text(app.remoteCatalogueError!, style: const TextStyle(color: LXColors.muted, fontSize: 11)),
+          ],
           const SizedBox(height: 24),
           const Text('Local device files stay on your device and are never auto-uploaded.', style: TextStyle(color: LXColors.muted, fontSize: 12), textAlign: TextAlign.center),
         ],
