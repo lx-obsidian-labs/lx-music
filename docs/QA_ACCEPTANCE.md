@@ -15,6 +15,8 @@
 - [ ] Feed swipe plays selected track; previous stops
 - [ ] Mini/full player play/pause/seek/next/prev
 - [ ] Shuffle changes next-track selection without repeating the current item immediately
+- [ ] Shuffle and repeat preferences persist after app restart
+- [ ] Playback speed (0.5×–2.0×) changes audio rate and persists after app restart
 - [ ] Repeat Off stops at queue end when Autoplay Next is disabled
 - [ ] Repeat All wraps the queue even when Autoplay Next is disabled
 - [ ] Repeat One restarts the current track even when Autoplay Next is disabled
