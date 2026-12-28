@@ -117,14 +117,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         icon: Container(width: 38, height: 38, decoration: BoxDecoration(color: LXColors.electricBlue.withValues(alpha: 0.13), shape: BoxShape.circle), child: const Icon(Icons.play_arrow, color: LXColors.electricBlue, size: 23)),
                         onPressed: () {
                           widget.player.playTrack(t, list: source, at: source.indexOf(t));
-                          app.recordPlay(t);
                           Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
                         },
                       ),
                     ]),
                     onTap: () {
                       widget.player.playTrack(t, list: source, at: source.indexOf(t));
-                      app.recordPlay(t);
                       Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
                     },
                   ),
