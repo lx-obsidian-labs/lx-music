@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 import '../services/player_service.dart';
 import '../theme.dart';
@@ -61,11 +60,11 @@ class _HomeShellState extends State<HomeShell> {
                 selectedIndex: idx,
                 onDestinationSelected: (i) => setState(() => idx = i),
                 destinations: const [
-                  NavigationDestination(icon: Icon(PhosphorIcons.house()), selectedIcon: Icon(PhosphorIcons.house(PhosphorIconsStyle.fill)), label: 'Home'),
-                  NavigationDestination(icon: Icon(PhosphorIcons.compassTool()), selectedIcon: Icon(PhosphorIcons.compassTool(PhosphorIconsStyle.fill)), label: 'Discover'),
-                  NavigationDestination(icon: Icon(PhosphorIcons.plusCircle()), selectedIcon: Icon(PhosphorIcons.plusCircle(PhosphorIconsStyle.fill)), label: 'Upload'),
-                  NavigationDestination(icon: Icon(PhosphorIcons.bell()), selectedIcon: Icon(PhosphorIcons.bell(PhosphorIconsStyle.fill)), label: 'Activity'),
-                  NavigationDestination(icon: Icon(PhosphorIcons.userCircle()), selectedIcon: Icon(PhosphorIcons.userCircle(PhosphorIconsStyle.fill)), label: 'Profile'),
+                  NavigationDestination(icon: Icon(Icons.home), selectedIcon: Icon(Icons.home), label: 'Home'),
+                  NavigationDestination(icon: Icon(Icons.explore), selectedIcon: Icon(Icons.explore), label: 'Discover'),
+                  NavigationDestination(icon: Icon(Icons.add_circle_outline), selectedIcon: Icon(Icons.add_circle_outline), label: 'Upload'),
+                  NavigationDestination(icon: Icon(Icons.notifications_none), selectedIcon: Icon(Icons.notifications_none), label: 'Activity'),
+                  NavigationDestination(icon: Icon(Icons.account_circle), selectedIcon: Icon(Icons.account_circle), label: 'Profile'),
                 ],
               ),
             ],
@@ -118,9 +117,9 @@ class _MiniPlayer extends StatelessWidget {
                       ),
                     ),
                     IconButton(tooltip: p.playing ? 'Pause' : 'Play', visualDensity: VisualDensity.compact, onPressed: p.toggle,
-                      icon: Icon(p.playing ? PhosphorIcons.pause(PhosphorIconsStyle.fill) : PhosphorIcons.play(PhosphorIconsStyle.fill), color: LXColors.text, size: 25)),
+                      icon: Icon(p.playing ? Icons.pause : Icons.play_arrow, color: LXColors.text, size: 25)),
                     IconButton(tooltip: 'Next track', visualDensity: VisualDensity.compact, onPressed: p.next,
-                      icon: const Icon(PhosphorIcons.skipForward(PhosphorIconsStyle.fill), color: LXColors.muted, size: 24)),
+                      icon: const Icon(Icons.skip_next, color: LXColors.muted, size: 24)),
                   ],
                 ),
               ),
