@@ -196,13 +196,35 @@ class LxApiClient {
     }, auth: true);
   }
 
+  Future<Map<String, dynamic>> ensureArtistProfile({
+    required String artistName,
+    String bio = '',
+  }) async {
+    try {
+      final result = await _get('/api/me/artist', auth: true);
+      final profile = result['profile'];
+      if (profile is Map<String, dynamic>) return profile;
+      throw LxApiException(502, 'The server returned an invalid artist profile.');
+    } on LxApiException catch (error) {
+      if (error.statusCode != 404) rethrow;
+      final created = await createArtistProfile(artistName: artistName, bio: bio);
+      final profile = created['profile'] ?? created;
+      if (profile is! Map<String, dynamic>) {
+        throw LxApiException(502, 'The server did not return the new artist profile.');
+      }
+      return profile;
+    }
+  }
+
   Future<Map<String, dynamic>> uploadTrack({
     required File file,
     required String title,
     required String ownershipStatement,
+    required String artistName,
     String genre = '',
     String description = '',
   }) async {
+    await ensureArtistProfile(artistName: artistName);
     final request = http.MultipartRequest('POST', _uri('/api/tracks'));
     request.headers.addAll(_headers(authenticated: true));
     request.fields.addAll({
