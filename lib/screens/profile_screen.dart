@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 import '../state/app_state.dart';
 import '../services/player_service.dart';
@@ -6,10 +7,44 @@ import '../theme.dart';
 import 'player_screen.dart';
 import 'auth_screen.dart';
 import '../widgets/track_artwork.dart';
+import 'settings_screen.dart';
+import 'studio_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   final PlayerService player;
   const ProfileScreen({super.key, required this.player});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _gridView = true;
+
+  Widget _trackCard(BuildContext context, AppState app, dynamic track, {bool compact = false}) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(17),
+      onTap: () {
+        widget.player.playTrack(track, list: app.myTracks, at: app.myTracks.indexOf(track));
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: track))));
+      },
+      child: Container(
+        padding: EdgeInsets.all(compact ? 9 : 11),
+        decoration: BoxDecoration(color: LXColors.surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: LXColors.border)),
+        child: compact ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: SizedBox(width: double.infinity, child: TrackArtwork(trackId: track.id, artworkPath: track.artworkPath, radius: 12))),
+          const SizedBox(height: 9),
+          Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          const SizedBox(height: 3),
+          Text(track.status.toUpperCase(), maxLines: 1, style: const TextStyle(color: LXColors.muted, fontSize: 9, letterSpacing: .7, fontWeight: FontWeight.w700)),
+        ]) : Row(children: [
+          SizedBox(width: 54, height: 54, child: TrackArtwork(trackId: track.id, artworkPath: track.artworkPath, radius: 12, compact: true)),
+          const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)), Text('${track.artistName} · ${track.status}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LXColors.muted, fontSize: 11))])),
+          IconButton(onPressed: () { widget.player.playTrack(track, list: app.myTracks, at: app.myTracks.indexOf(track)); Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: track)))); }, icon: const Icon(PhosphorIcons.playCircle(PhosphorIconsStyle.fill), color: LXColors.electricBlue)),
+        ]),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,6 +55,7 @@ class ProfileScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Profile'),
         actions: [
+          IconButton(tooltip: 'Settings', icon: const Icon(PhosphorIcons.gearSix()), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
@@ -78,33 +114,34 @@ class ProfileScreen extends StatelessWidget {
                 _Stat(label: 'Likes', value: '${stats['likes'] ?? 0}'),
               ]),
               const SizedBox(height: 16),
-              OutlinedButton.icon(onPressed: () => _createPlaylist(context, app), icon: const Icon(Icons.playlist_add), label: const Text('New playlist')),
+              Row(children: [
+                Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StudioScreen(player: widget.player))), icon: const Icon(PhosphorIcons.waveform()), label: const Text('Creator studio'))),
+                const SizedBox(width: 9),
+                Expanded(child: OutlinedButton.icon(onPressed: () => _createPlaylist(context, app), icon: const Icon(PhosphorIcons.playlist()), label: const Text('New playlist'))),
+              ]),
               const SizedBox(height: 20),
-              const Text('Your uploads', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-              const SizedBox(height: 8),
+              Row(children: [
+                const Expanded(child: Text('Your uploads', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
+                IconButton(tooltip: 'Grid view', onPressed: () => setState(() => _gridView = true), icon: Icon(PhosphorIcons.squaresFour(PhosphorIconsStyle.fill), color: _gridView ? LXColors.electricBlue : LXColors.muted)),
+                IconButton(tooltip: 'List view', onPressed: () => setState(() => _gridView = false), icon: Icon(PhosphorIcons.list(), color: !_gridView ? LXColors.electricBlue : LXColors.muted)),
+              ]),
+              const SizedBox(height: 10),
               if (app.myTracks.isEmpty)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text('No uploads yet. Use Upload to publish owned music. Each upload is scanned and tagged to your artist profile.', style: TextStyle(color: LXColors.muted)),
-                  ),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(color: LXColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: LXColors.border)),
+                  child: const Column(children: [Icon(PhosphorIcons.musicNotesSimple(), size: 34, color: LXColors.muted), SizedBox(height: 9), Text('Your releases will appear here', style: TextStyle(fontWeight: FontWeight.w700)), SizedBox(height: 4), Text('Open Creator Studio to publish your first track.', textAlign: TextAlign.center, style: TextStyle(color: LXColors.muted, fontSize: 12))]),
+                )
+              else if (_gridView)
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: app.myTracks.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: .78),
+                  itemBuilder: (context, index) => _trackCard(context, app, app.myTracks[index], compact: true),
                 )
               else
-                ...app.myTracks.map((t) => Card(
-                      child: ListTile(
-                        leading: SizedBox(width: 54, height: 54, child: TrackArtwork(trackId: t.id, artworkPath: t.artworkPath, radius: 12, compact: true)),
-                        title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('${t.artistName} · ${t.status} · fp ${t.fingerprint.length > 10 ? t.fingerprint.substring(0, 10) : t.fingerprint}…', style: const TextStyle(color: LXColors.muted)),
-                        trailing: IconButton(
-                          tooltip: 'Play',
-                          icon: const Icon(Icons.play_arrow_rounded),
-                          onPressed: () {
-                            player.playTrack(t, list: app.myTracks, at: app.myTracks.indexOf(t));
-                            Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: player, child: PlayerScreen(track: t))));
-                          },
-                        ),
-                      ),
-                    )),
+                ...app.myTracks.map((t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: _trackCard(context, app, t))),
               const SizedBox(height: 16),
               const Text('Playlists', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
               const SizedBox(height: 8),
