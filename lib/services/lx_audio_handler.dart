@@ -122,7 +122,6 @@ class LxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     await onSkipToQueueItem(index);
   }
 
-  @override
   // Keep the media service alive if Android removes the app task from recents.
   @override
   Future<void> onTaskRemoved() async {}
