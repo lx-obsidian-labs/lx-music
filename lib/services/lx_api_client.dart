@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -179,6 +180,42 @@ class LxApiClient {
     final tracks = result['tracks'];
     if (tracks is! List) return [];
     return tracks.whereType<Map<String, dynamic>>().toList(growable: false);
+  }
+
+  Future<Map<String, dynamic>> artists() async {
+    return _get('/api/artists');
+  }
+
+  Future<Map<String, dynamic>> createArtistProfile({
+    required String artistName,
+    String bio = '',
+  }) async {
+    return _post('/api/artists', {
+      'artist_name': artistName.trim(),
+      'bio': bio.trim(),
+    }, auth: true);
+  }
+
+  Future<Map<String, dynamic>> uploadTrack({
+    required File file,
+    required String title,
+    required String ownershipStatement,
+    String genre = '',
+    String description = '',
+  }) async {
+    final request = http.MultipartRequest('POST', _uri('/api/tracks'));
+    request.headers.addAll(_headers(authenticated: true));
+    request.fields.addAll({
+      'title': title.trim(),
+      'genre': genre.trim(),
+      'description': description.trim(),
+      'ownership_declared': 'true',
+      'ownership_statement': ownershipStatement.trim(),
+    });
+    request.files.add(await http.MultipartFile.fromPath('file', file.path));
+    final streamed = await _client.send(request);
+    final response = await http.Response.fromStream(streamed);
+    return _decode(response);
   }
 
   Future<Map<String, dynamic>> myTracks() async {
