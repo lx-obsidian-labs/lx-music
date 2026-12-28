@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../theme.dart';
 import 'player_screen.dart';
 import 'library_screen.dart';
+import '../widgets/track_artwork.dart';
 
 class DiscoverScreen extends StatefulWidget {
   final PlayerService player;
@@ -89,12 +90,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           else
             ...source.map((t) => Card(
                   child: ListTile(
-                    leading: Container(width: 48, height: 48, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0xFF2E6BFF), Color(0xFF7A5CFF)])), child: const Icon(Icons.music_note, color: Colors.white)),
+                    leading: SizedBox(width: 56, height: 56, child: TrackArtwork(trackId: t.id, artworkPath: t.artworkPath, radius: 13, compact: true)),
                     title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${t.artistName} · ${t.genre?.isNotEmpty == true ? t.genre : 'Original'} · ${t.plays} plays', style: const TextStyle(color: LXColors.muted)),
                     trailing: IconButton(
                       tooltip: 'Play',
-                      icon: const Icon(Icons.play_circle_fill, color: LXColors.electricBlue),
+                      icon: Container(width: 38, height: 38, decoration: BoxDecoration(color: LXColors.electricBlue.withValues(alpha: 0.13), shape: BoxShape.circle), child: const Icon(Icons.play_arrow_rounded, color: LXColors.electricBlue, size: 25)),
                       onPressed: () {
                         widget.player.playTrack(t, list: source, at: source.indexOf(t));
                         context.read<AppState>().recordPlay(t);
