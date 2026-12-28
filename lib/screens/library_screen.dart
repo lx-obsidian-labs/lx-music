@@ -110,7 +110,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final index = source.indexWhere((item) => item.id == track.id);
     await widget.player.playTrack(track, list: source, at: index < 0 ? 0 : index);
     if (mounted) {
-      await context.read<AppState>().recordPlay(track);
       await _refreshCollections();
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute(
