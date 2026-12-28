@@ -1,16 +1,15 @@
 import 'dart:async';
-import 'dart:io';
-
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 
 /// Bridges just_audio to Android's media session and notification controls.
 class LxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   final AudioPlayer player;
+  final Future<void> Function(int index) onSkipToQueueItem;
   StreamSubscription<PlaybackEvent>? _eventSubscription;
   StreamSubscription<PlayerState>? _stateSubscription;
 
-  LxAudioHandler(this.player) {
+  LxAudioHandler(this.player, {required this.onSkipToQueueItem}) {
     _eventSubscription = player.playbackEventStream.listen(_broadcastState);
     _stateSubscription = player.playerStateStream.listen((_) => _broadcastState());
   }
@@ -65,7 +64,7 @@ class LxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     playbackState.add(playbackState.value.copyWith(
       controls: controls,
       systemActions: const {MediaAction.seek},
-      android compactActionIndices: const [0, 1, 2],
+      androidCompactActionIndices: const [0, 1, 2],
       processingState: switch (player.processingState) {
         ProcessingState.idle => AudioProcessingState.idle,
         ProcessingState.loading => AudioProcessingState.loading,
@@ -120,7 +119,7 @@ class LxAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     final item = queue.value[index];
     mediaItem.add(item);
     playbackState.add(playbackState.value.copyWith(queueIndex: index));
-    // PlayerService owns source resolution and queue progression.
+    await onSkipToQueueItem(index);
   }
 
   @override
