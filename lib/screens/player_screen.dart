@@ -17,7 +17,7 @@ class PlayerScreen extends StatelessWidget {
     final value = (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0);
     final isLocal = t.status == 'local';
     final width = MediaQuery.sizeOf(context).width;
-    final artSize = (width - 72).clamp(220.0, 330.0);
+    final artSize = (width - 72).clamp(220.0, 330.0).toDouble();
 
     return Scaffold(
       appBar: AppBar(
@@ -77,7 +77,7 @@ class PlayerScreen extends StatelessWidget {
             Slider(value: value.isNaN ? 0.0 : value,
               onChanged: (v) => p.seek(Duration(milliseconds: (dur.inMilliseconds * v).toInt()))),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(_fmt(pos), style: const TextStyle(color: LXColors.muted, fontSize: 11, fontFeatures: [FontFeature.tabularFigures()])),
+              Text(_fmt(pos), style: const TextStyle(color: LXColors.muted, fontSize: 11)),
               Text(_fmt(p.duration), style: const TextStyle(color: LXColors.muted, fontSize: 11, fontFeatures: [FontFeature.tabularFigures()])),
             ]),
             const SizedBox(height: 15),
