@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lx_music/services/lx_api_client.dart';
+import 'package:lx_music/models/models.dart';
 
 class MemoryTokenStore implements LxTokenStore {
   String? value;
@@ -55,6 +56,33 @@ void main() {
       expect(tokenStore.value, isNull);
       client.close();
       restoredClient.close();
+    });
+
+    test('builds remote stream URLs under the configured API base path', () {
+      final client = LxApiClient(baseUri: Uri.parse('https://api.lxmusic.test/v1/'));
+      expect(client.streamUrl('track 42'), 'https://api.lxmusic.test/v1/api/tracks/track%2042/stream');
+      client.close();
+    });
+
+    test('maps remote catalogue rows without a local file path', () {
+      final track = Track.fromRemote({
+        'id': 42,
+        'title': 'Night Drive',
+        'artist_id': 9,
+        'artist_name': 'LX Artist',
+        'artist_username': 'lxartist',
+        'genre': 'Electronic',
+        'duration_seconds': 215,
+        'plays': 12,
+        'created_at': '2026-12-28T10:00:00.000Z',
+      }, streamUrl: 'https://api.lxmusic.test/api/tracks/42/stream');
+
+      expect(track.id, '42');
+      expect(track.isRemote, isTrue);
+      expect(track.filePath, isEmpty);
+      expect(track.durationMs, 215000);
+      expect(track.artistProfileId, '9');
+      expect(track.status, 'remote');
     });
 
     test('artist profile creation uses the authenticated API', () async {
