@@ -143,6 +143,17 @@ app.post('/api/artists', authenticate, async (req, res) => {
   res.status(201).json({ id: result.lastID, artist_name: artist_name.trim(), bio: bio || '' });
 });
 
+app.get('/api/me/artist', authenticate, async (req, res) => {
+  const db = getDb();
+  const profile = await db.get(
+    `SELECT id, artist_name, bio, verified, created_at
+     FROM artist_profiles WHERE user_id = ?`,
+    [req.user.id]
+  );
+  if (!profile) return res.status(404).json({ error: 'Artist profile not found' });
+  res.json({ profile });
+});
+
 app.get('/api/artists/:id', async (req, res) => {
   const db = getDb();
   const profile = await db.get(
