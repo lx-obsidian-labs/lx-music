@@ -7,7 +7,10 @@
 |---|---|---|
 | Flutter app bootstrap/state | Implemented in source | lib/main.dart, lib/state/app_state.dart |
 | Local client database | Implemented in source | lib/services/db.dart |
-| Local audio playback | Implemented in source | PlayerService uses local file paths |
+| Local audio playback | Implemented in source | PlayerService supports local file paths |
+| Remote approved-track playback | Implemented in source; deployment required | Discover catalogue and HTTP stream support; requires configured HTTPS API |
+| Android media session | Implemented in source; device QA pending | audio_service handler publishes metadata, queue and playback state; notification/lock-screen controls wired to just_audio |
+| Background playback | Implemented in source; device QA pending | Android media playback foreground service configuration and task-removal persistence; validate on physical Android versions |
 | Client authentication | Prototype implementation | Local SQLite auth and Shared Preferences session |
 | Client upload workflow | Prototype implementation | Local file checks and local track persistence |
 | Express backend | Implemented in source | backend/src/server.js |
@@ -24,6 +27,9 @@
 - Profile and Studio expose local creator catalog data; advanced analytics and remote distribution remain unavailable.
 - Upload success copy now explicitly states that files are saved to this device and are not sent to a shared streaming service.
 - Backend hardening prevents public admin-role registration, requires a strong production JWT secret, supports a production CORS allowlist, keeps raw uploads off the public static path and holds new uploads for review instead of auto-approving them.
+- Added an `audio_service` media handler connected to `just_audio`, publishing current track metadata and queue state for Android media controls.
+- Wired notification/lock-screen play, pause, seek, previous and next actions to the existing player queue. Android media service and foreground media-playback permissions are declared in the manifest.
+- App-task removal no longer explicitly stops the media player; OEM battery policies and real-device behavior still require validation.
 - Latest release build and static analysis are awaiting GitHub Actions; no device validation or production deployment is claimed.
 
 ## Required verification
