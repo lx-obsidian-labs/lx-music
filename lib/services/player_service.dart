@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'package:audio_session/audio_session.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
@@ -15,6 +15,10 @@ class PlayerService extends ChangeNotifier {
   int index = 0;
   bool _initialized = false;
   bool autoplayNext = true;
+  bool shuffleEnabled = false;
+  int repeatMode = 0;
+  Timer? _sleepTimer;
+  DateTime? sleepTimerEndsAt;
   String? playbackError;
 
   Future<void> init() async {
@@ -37,7 +41,11 @@ class PlayerService extends ChangeNotifier {
     player.positionStream.listen((_) => notifyListeners());
     player.processingStateStream.listen((state) {
       if (state == ProcessingState.completed && autoplayNext) {
-        next();
+        if (repeatMode == 2 && current != null) {
+          player.seek(Duration.zero).then((_) => player.play());
+        } else {
+          next();
+        }
       } else {
         notifyListeners();
       }
@@ -117,10 +125,51 @@ class PlayerService extends ChangeNotifier {
 
   Future<void> next() async {
     if (queue.isEmpty) return;
+    if (shuffleEnabled && queue.length > 1) {
+      final choices = List<int>.generate(queue.length, (i) => i)..remove(index);
+      choices.shuffle();
+      index = choices.first;
+      await playTrack(queue[index]);
+      return;
+    }
     if (index < queue.length - 1) {
       index++;
       await playTrack(queue[index]);
+    } else if (repeatMode == 1) {
+      index = 0;
+      await playTrack(queue[index]);
     }
+  }
+
+  void toggleShuffle() {
+    shuffleEnabled = !shuffleEnabled;
+    notifyListeners();
+  }
+
+  void cycleRepeatMode() {
+    repeatMode = (repeatMode + 1) % 3;
+    notifyListeners();
+  }
+
+  void setSleepTimer(Duration? duration) {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    sleepTimerEndsAt = null;
+    if (duration != null) {
+      sleepTimerEndsAt = DateTime.now().add(duration);
+      _sleepTimer = Timer(duration, () async {
+        await player.pause();
+        sleepTimerEndsAt = null;
+        notifyListeners();
+      });
+    }
+    notifyListeners();
+  }
+
+  String get sleepTimerLabel {
+    final end = sleepTimerEndsAt;
+    if (end == null) return 'Sleep timer';
+    return 'Sleep ${end.difference(DateTime.now()).inMinutes}m';
   }
 
   Future<void> prev() async {
@@ -141,6 +190,7 @@ class PlayerService extends ChangeNotifier {
 
   @override
   void dispose() {
+    _sleepTimer?.cancel();
     if (_initialized) unawaited(audioHandler.disposeHandler());
     player.dispose();
     super.dispose();
