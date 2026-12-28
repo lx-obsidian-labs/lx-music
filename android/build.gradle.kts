@@ -18,8 +18,29 @@ subprojects {
 subprojects {
     project.evaluationDependsOn(":app")
     plugins.withId("com.android.library") {
+        val androidExtension = extensions.findByName("android")
+
+        // Some Flutter plugins still declare compileSdk 34 even when the app
+        // itself compiles against API 36. Enforce the app's API level on every
+        // Android library so AAR metadata checks use a consistent SDK.
+        val compileSdkSetter = androidExtension?.javaClass?.methods?.firstOrNull {
+            it.name == "setCompileSdk" &&
+                it.parameterCount == 1 &&
+                (it.parameterTypes[0] == Int::class.javaPrimitiveType ||
+                    it.parameterTypes[0] == Int::class.javaObjectType)
+        } ?: androidExtension?.javaClass?.methods?.firstOrNull {
+            it.name == "compileSdkVersion" &&
+                it.parameterCount == 1 &&
+                (it.parameterTypes[0] == Int::class.javaPrimitiveType ||
+                    it.parameterTypes[0] == Int::class.javaObjectType)
+        }
+
+        check(compileSdkSetter != null) {
+            "Unable to set compileSdk 36 for Android library module $path"
+        }
+        compileSdkSetter.invoke(androidExtension, 36)
+
         if (name == "on_audio_query_android") {
-            val androidExtension = extensions.findByName("android")
             val namespaceSetter = androidExtension?.javaClass?.methods?.firstOrNull {
                 it.name == "setNamespace" && it.parameterCount == 1
             }
