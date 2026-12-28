@@ -103,7 +103,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     fingerprint: 'local_${song.id}',
     status: 'local',
     ownershipDeclaration: 'local',
-    createdAt: DateTime.fromMillisecondsSinceEpoch(song.dateAdded * 1000),
+    createdAt: DateTime.now(),
   )).toList();
 
   Future<void> _play(Track track, List<Track> source) async {
