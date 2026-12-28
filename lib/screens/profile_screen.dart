@@ -160,7 +160,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 title: Text(p['name'] as String),
                                 subtitle: const Text('Playlist'),
                                 trailing: const Icon(Icons.chevron_right),
-                                onTap: () => _openPlaylist(context, app, player, p['id'] as String, p['name'] as String),
+                                onTap: () => _openPlaylist(context, app, widget.player, p['id'] as String, p['name'] as String),
                               ),
                             ))
                         .toList(),
