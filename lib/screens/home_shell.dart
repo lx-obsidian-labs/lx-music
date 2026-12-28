@@ -83,7 +83,7 @@ class _MiniPlayer extends StatelessWidget {
     final t = p.current;
     if (t == null) return const SizedBox.shrink();
     final durationMs = p.duration.inMilliseconds;
-    final progress = durationMs <= 0 ? 0.0 : (p.position.inMilliseconds / durationMs).clamp(0.0, 1.0);
+    final progress = durationMs <= 0 ? 0.0 : (p.position.inMilliseconds / durationMs).clamp(0.0, 1.0).toDouble();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 9, 12, 3),
