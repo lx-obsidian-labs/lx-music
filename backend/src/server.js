@@ -199,7 +199,7 @@ app.post('/api/tracks', authenticate, upload.single('file'), async (req, res) =>
   const trackResult = await db.run(
     `INSERT INTO tracks (artist_id, title, genre, description, file_path, original_filename, file_size, mime_type, sha256_fingerprint, ownership_declared, ownership_statement, scan_status)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [artistProfile.id, title, genre || '', description || '', file.path, file.originalname, file.size, file.mimetype, sha256, ownershipDeclared ? 1 : 0, ownership_statement || '', 'processing']
+    [artistProfile.id, title, genre || '', description || '', file.path, file.originalname, file.size, file.mimetype, sha256, ownershipDeclared ? 1 : 0, ownership_statement || '', 'pending_review']
   );
 
   await db.run('INSERT INTO track_fingerprints (track_id, sha256) VALUES (?, ?)', [trackResult.lastID, sha256]);
