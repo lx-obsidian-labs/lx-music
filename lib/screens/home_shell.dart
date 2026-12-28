@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 import '../services/player_service.dart';
 import '../theme.dart';
@@ -60,11 +61,11 @@ class _HomeShellState extends State<HomeShell> {
                 selectedIndex: idx,
                 onDestinationSelected: (i) => setState(() => idx = i),
                 destinations: const [
-                  NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-                  NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Discover'),
-                  NavigationDestination(icon: Icon(Icons.add_rounded), selectedIcon: Icon(Icons.add_circle_rounded), label: 'Upload'),
-                  NavigationDestination(icon: Icon(Icons.notifications_none_rounded), selectedIcon: Icon(Icons.notifications_rounded), label: 'Activity'),
-                  NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+                  NavigationDestination(icon: Icon(PhosphorIcons.house()), selectedIcon: Icon(PhosphorIcons.house(PhosphorIconsStyle.fill)), label: 'Home'),
+                  NavigationDestination(icon: Icon(PhosphorIcons.compassTool()), selectedIcon: Icon(PhosphorIcons.compassTool(PhosphorIconsStyle.fill)), label: 'Discover'),
+                  NavigationDestination(icon: Icon(PhosphorIcons.plusCircle()), selectedIcon: Icon(PhosphorIcons.plusCircle(PhosphorIconsStyle.fill)), label: 'Upload'),
+                  NavigationDestination(icon: Icon(PhosphorIcons.bell()), selectedIcon: Icon(PhosphorIcons.bell(PhosphorIconsStyle.fill)), label: 'Activity'),
+                  NavigationDestination(icon: Icon(PhosphorIcons.userCircle()), selectedIcon: Icon(PhosphorIcons.userCircle(PhosphorIconsStyle.fill)), label: 'Profile'),
                 ],
               ),
             ],
@@ -117,9 +118,9 @@ class _MiniPlayer extends StatelessWidget {
                       ),
                     ),
                     IconButton(tooltip: p.playing ? 'Pause' : 'Play', visualDensity: VisualDensity.compact, onPressed: p.toggle,
-                      icon: Icon(p.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: LXColors.text, size: 25)),
+                      icon: Icon(p.playing ? PhosphorIcons.pause(PhosphorIconsStyle.fill) : PhosphorIcons.play(PhosphorIconsStyle.fill), color: LXColors.text, size: 25)),
                     IconButton(tooltip: 'Next track', visualDensity: VisualDensity.compact, onPressed: p.next,
-                      icon: const Icon(Icons.skip_next_rounded, color: LXColors.muted, size: 24)),
+                      icon: const Icon(PhosphorIcons.skipForward(PhosphorIconsStyle.fill), color: LXColors.muted, size: 24)),
                   ],
                 ),
               ),
