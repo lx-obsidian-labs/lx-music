@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 import '../state/app_state.dart';
 import '../services/player_service.dart';
@@ -44,7 +43,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         title: const Text('Discover'),
         actions: [
           IconButton(
-            icon: const Icon(PhosphorIcons.musicNotes()),
+            icon: const Icon(Icons.music_note),
             tooltip: 'Local device library',
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: LibraryScreen(player: widget.player)))),
           ),
@@ -58,10 +57,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: 'Search tracks, artists, genres',
-              prefixIcon: const Icon(PhosphorIcons.magnifyingGlass()),
+              prefixIcon: const Icon(Icons.search),
               suffixIcon: q.text.isEmpty
-                  ? IconButton(icon: const Icon(PhosphorIcons.arrowRight()), tooltip: 'Search', onPressed: () => _runSearch(q.text))
-                  : IconButton(icon: const Icon(PhosphorIcons.x()), tooltip: 'Clear', onPressed: () { q.clear(); setState(() { searched = false; results = []; }); }),
+                  ? IconButton(icon: const Icon(Icons.arrow_forward), tooltip: 'Search', onPressed: () => _runSearch(q.text))
+                  : IconButton(icon: const Icon(Icons.close), tooltip: 'Clear', onPressed: () { q.clear(); setState(() { searched = false; results = []; }); }),
             ),
             onChanged: (_) => setState(() {}),
             onSubmitted: _runSearch,
@@ -96,7 +95,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     subtitle: Text('${t.artistName} · ${t.genre?.isNotEmpty == true ? t.genre : 'Original'} · ${t.plays} plays', style: const TextStyle(color: LXColors.muted)),
                     trailing: IconButton(
                       tooltip: 'Play',
-                      icon: Container(width: 38, height: 38, decoration: BoxDecoration(color: LXColors.electricBlue.withValues(alpha: 0.13), shape: BoxShape.circle), child: const Icon(PhosphorIcons.play(PhosphorIconsStyle.fill), color: LXColors.electricBlue, size: 23)),
+                      icon: Container(width: 38, height: 38, decoration: BoxDecoration(color: LXColors.electricBlue.withValues(alpha: 0.13), shape: BoxShape.circle), child: const Icon(Icons.play_arrow, color: LXColors.electricBlue, size: 23)),
                       onPressed: () {
                         widget.player.playTrack(t, list: source, at: source.indexOf(t));
                         context.read<AppState>().recordPlay(t);
