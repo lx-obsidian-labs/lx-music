@@ -168,7 +168,7 @@ class LxApiClient {
       'email': email.trim(),
       'password': password,
     });
-    _token = result['token'] as String?;
+    await _saveToken(result);
     return result;
   }
 
