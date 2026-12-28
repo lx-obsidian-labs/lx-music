@@ -117,6 +117,72 @@ class PlayerScreen extends StatelessWidget {
               IconButton(iconSize: 36, tooltip: 'Next track', onPressed: p.next,
                 icon: const Icon(Icons.skip_next, color: LXColors.text)),
             ]),
+            const SizedBox(height: 14),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              IconButton(
+                tooltip: 'Shuffle',
+                onPressed: p.toggleShuffle,
+                color: p.shuffleEnabled ? LXColors.electricBlue : LXColors.muted,
+                icon: const Icon(Icons.shuffle_rounded),
+              ),
+              IconButton(
+                tooltip: p.repeatMode == 0 ? 'Repeat off' : p.repeatMode == 1 ? 'Repeat all' : 'Repeat one',
+                onPressed: p.cycleRepeatMode,
+                color: p.repeatMode == 0 ? LXColors.muted : LXColors.electricBlue,
+                icon: Stack(alignment: Alignment.center, children: [
+                  const Icon(Icons.repeat_rounded),
+                  if (p.repeatMode == 2)
+                    const Positioned(right: -3, top: -4, child: Text('1', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),
+                ]),
+              ),
+              PopupMenuButton<int>(
+                tooltip: p.sleepTimerLabel,
+                icon: Icon(Icons.bedtime_outlined, color: p.sleepTimerEndsAt == null ? LXColors.muted : LXColors.electricBlue),
+                onSelected: (minutes) => p.setSleepTimer(minutes == 0 ? null : Duration(minutes: minutes)),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 15, child: Text('Stop after 15 minutes')),
+                  PopupMenuItem(value: 30, child: Text('Stop after 30 minutes')),
+                  PopupMenuItem(value: 45, child: Text('Stop after 45 minutes')),
+                  PopupMenuItem(value: 60, child: Text('Stop after 1 hour')),
+                  PopupMenuItem(value: 0, child: Text('Cancel timer')),
+                ],
+              ),
+              TextButton.icon(
+                onPressed: p.queue.isEmpty ? null : () => showModalBottomSheet<void>(
+                  context: context,
+                  backgroundColor: LXColors.surface,
+                  isScrollControlled: true,
+                  builder: (sheetContext) => SafeArea(
+                    child: SizedBox(
+                      height: MediaQuery.sizeOf(sheetContext).height * 0.55,
+                      child: Column(children: [
+                        const Padding(padding: EdgeInsets.all(18), child: Text('UP NEXT', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5))),
+                        Expanded(child: ListView.builder(
+                          itemCount: p.queue.length,
+                          itemBuilder: (_, i) {
+                            final item = p.queue[i];
+                            return ListTile(
+                              leading: SizedBox(width: 46, height: 46, child: TrackArtwork(trackId: item.id, artworkPath: item.artworkPath, radius: 8)),
+                              title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              subtitle: Text(item.artistName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              trailing: i == p.index ? const Icon(Icons.equalizer_rounded, color: LXColors.electricBlue) : null,
+                              onTap: () { Navigator.pop(sheetContext); p.playTrack(item, list: p.queue, at: i); },
+                            );
+                          },
+                        )),
+                      ]),
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.queue_music_rounded),
+                label: const Text('Queue'),
+              ),
+            ]),
+            if (p.sleepTimerEndsAt != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(p.sleepTimerLabel, style: const TextStyle(color: LXColors.electricBlue, fontSize: 11, fontWeight: FontWeight.w700)),
+              ),
             const SizedBox(height: 26),
             Container(
               width: double.infinity, padding: const EdgeInsets.all(14),
