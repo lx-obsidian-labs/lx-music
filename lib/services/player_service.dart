@@ -2,6 +2,7 @@
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 
 class PlayerService extends ChangeNotifier {
@@ -10,17 +11,22 @@ class PlayerService extends ChangeNotifier {
   List<Track> queue = [];
   int index = 0;
   bool _initialized = false;
+  bool autoplayNext = true;
 
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
     final session = await AudioSession.instance;
     await session.configure(const AudioSessionConfiguration.music());
+    final preferences = await SharedPreferences.getInstance();
+    autoplayNext = preferences.getBool('settings_autoplay_next') ?? true;
     player.playerStateStream.listen((_) => notifyListeners());
     player.positionStream.listen((_) => notifyListeners());
     player.processingStateStream.listen((state) {
-      if (state == ProcessingState.completed) {
+      if (state == ProcessingState.completed && autoplayNext) {
         next();
+      } else {
+        notifyListeners();
       }
     });
   }
@@ -39,6 +45,13 @@ class PlayerService extends ChangeNotifier {
     } catch (e) {
       debugPrint('Playback error: $e');
     }
+  }
+
+  Future<void> setAutoplayNext(bool enabled) async {
+    autoplayNext = enabled;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool('settings_autoplay_next', enabled);
+    notifyListeners();
   }
 
   Future<void> toggle() async {
