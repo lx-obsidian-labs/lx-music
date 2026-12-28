@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/player_service.dart';
@@ -44,7 +45,7 @@ class PlayerScreen extends StatelessWidget {
                   TrackArtwork(trackId: t.id, artworkPath: t.artworkPath, radius: 0),
                   DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
                     colors: [Colors.black.withValues(alpha: 0.04), Colors.transparent, Colors.black.withValues(alpha: 0.65)]))),
-                  Positioned(top: 20, right: 22, child: Icon(Icons.graphic_eq_rounded, size: 40, color: Colors.white.withValues(alpha: 0.68))),
+                  Positioned(top: 20, right: 22, child: Icon(PhosphorIcons.waveform(), size: 40, color: Colors.white.withValues(alpha: 0.68))),
                   Positioned(left: 18, right: 18, bottom: 22, child: Text(t.title,
                     maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 0.4, shadows: [Shadow(color: Colors.black87, blurRadius: 12)]))),
@@ -65,7 +66,7 @@ class PlayerScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                 decoration: BoxDecoration(color: LXColors.surface2, borderRadius: BorderRadius.circular(20), border: Border.all(color: LXColors.border)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(isLocal ? Icons.phone_android_rounded : Icons.waves_rounded, size: 13, color: LXColors.electricBlue),
+                  Icon(isLocal ? PhosphorIcons.deviceMobile() : PhosphorIcons.waveform(), size: 13, color: LXColors.electricBlue),
                   const SizedBox(width: 5),
                   Text(isLocal ? 'ON DEVICE' : 'LX CATALOG',
                     style: const TextStyle(fontSize: 9, letterSpacing: 0.7, fontWeight: FontWeight.w900, color: LXColors.muted)),
@@ -82,7 +83,7 @@ class PlayerScreen extends StatelessWidget {
             const SizedBox(height: 15),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               IconButton(iconSize: 36, tooltip: 'Previous track', onPressed: p.prev,
-                icon: const Icon(Icons.skip_previous_rounded, color: LXColors.text)),
+                icon: const Icon(PhosphorIcons.skipBack(PhosphorIconsStyle.fill), color: LXColors.text)),
               const SizedBox(width: 22),
               Container(
                 width: 68, height: 68,
@@ -90,18 +91,18 @@ class PlayerScreen extends StatelessWidget {
                   gradient: const LinearGradient(colors: [LXColors.electricBlue, Color(0xFF2352B8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
                   boxShadow: [BoxShadow(color: LXColors.electricBlue.withValues(alpha: 0.28), blurRadius: 25, offset: const Offset(0, 9))]),
                 child: IconButton(iconSize: 38, tooltip: p.playing ? 'Pause' : 'Play', onPressed: p.toggle,
-                  icon: Icon(p.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white)),
+                  icon: Icon(p.playing ? PhosphorIcons.pause(PhosphorIconsStyle.fill) : PhosphorIcons.play(PhosphorIconsStyle.fill), color: Colors.white)),
               ),
               const SizedBox(width: 22),
               IconButton(iconSize: 36, tooltip: 'Next track', onPressed: p.next,
-                icon: const Icon(Icons.skip_next_rounded, color: LXColors.text)),
+                icon: const Icon(PhosphorIcons.skipForward(PhosphorIconsStyle.fill), color: LXColors.text)),
             ]),
             const SizedBox(height: 26),
             Container(
               width: double.infinity, padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: LXColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: LXColors.border)),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.shield_outlined, color: LXColors.electricBlue, size: 18),
+                const Icon(PhosphorIcons.shieldCheck(), color: LXColors.electricBlue, size: 18),
                 const SizedBox(width: 10),
                 Expanded(child: Text(
                   isLocal ? 'This track is playing from your device. LX Music does not upload local library files automatically.' : 'You are listening to a track in the LX Music on-device catalogue.',
