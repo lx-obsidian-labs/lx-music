@@ -14,46 +14,66 @@ class PlayerService extends ChangeNotifier {
   List<Track> queue = [];
   int index = 0;
   bool _initialized = false;
+  bool _disposed = false;
+  Future<void>? _initFuture;
+  final List<StreamSubscription<dynamic>> _subscriptions = [];
   bool autoplayNext = true;
   bool shuffleEnabled = false;
   int repeatMode = 0;
+  double playbackSpeed = 1.0;
   Timer? _sleepTimer;
   DateTime? sleepTimerEndsAt;
   String? playbackError;
 
-  Future<void> init() async {
-    if (_initialized) return;
-    final session = await AudioSession.instance;
-    await session.configure(const AudioSessionConfiguration.music());
-    final preferences = await SharedPreferences.getInstance();
-    autoplayNext = preferences.getBool('settings_autoplay_next') ?? true;
-    audioHandler = await AudioService.init<LxAudioHandler>(
-      builder: () => LxAudioHandler(player, onSkipToQueueItem: _playQueueIndex),
-      config: const AudioServiceConfig(
-        androidNotificationChannelId: 'com.lxobsidianlabs.lx_music.audio',
-        androidNotificationChannelName: 'LX Music playback',
-        androidNotificationOngoing: true,
-        androidShowNotificationBadge: false,
-      ),
-    );
-    _initialized = true;
-    player.playerStateStream.listen((_) => notifyListeners());
-    player.positionStream.listen((_) => notifyListeners());
-    player.processingStateStream.listen((state) {
-      if (state == ProcessingState.completed) {
-        // Repeat modes are explicit playback choices and take precedence over
-        // the general Autoplay Next preference.
-        if (repeatMode == 2 && current != null) {
-          player.seek(Duration.zero).then((_) => player.play());
-        } else if (autoplayNext || repeatMode == 1) {
-          next();
+  Future<void> init() {
+    if (_initialized) return Future<void>.value();
+    return _initFuture ??= _initialize();
+  }
+
+  Future<void> _initialize() async {
+    try {
+      final session = await AudioSession.instance;
+      await session.configure(const AudioSessionConfiguration.music());
+      final preferences = await SharedPreferences.getInstance();
+      autoplayNext = preferences.getBool('settings_autoplay_next') ?? true;
+      shuffleEnabled = preferences.getBool('settings_shuffle') ?? false;
+      repeatMode = (preferences.getInt('settings_repeat_mode') ?? 0).clamp(0, 2);
+      playbackSpeed = (preferences.getDouble('settings_playback_speed') ?? 1.0).clamp(0.5, 2.0);
+      await player.setSpeed(playbackSpeed);
+      audioHandler = await AudioService.init<LxAudioHandler>(
+        builder: () => LxAudioHandler(player, onSkipToQueueItem: _playQueueIndex),
+        config: const AudioServiceConfig(
+          androidNotificationChannelId: 'com.lxobsidianlabs.lx_music.audio',
+          androidNotificationChannelName: 'LX Music playback',
+          androidNotificationOngoing: true,
+          androidShowNotificationBadge: false,
+        ),
+      );
+      _initialized = true;
+      _subscriptions.add(player.playerStateStream.listen((_) => _notify()));
+      _subscriptions.add(player.positionStream.listen((_) => _notify()));
+      _subscriptions.add(player.processingStateStream.listen((state) {
+        if (state == ProcessingState.completed) {
+          if (repeatMode == 2 && current != null) {
+            player.seek(Duration.zero).then((_) => player.play());
+          } else if (autoplayNext || repeatMode == 1) {
+            next();
+          } else {
+            _notify();
+          }
         } else {
-          notifyListeners();
+          _notify();
         }
-      } else {
-        notifyListeners();
-      }
-    });
+      }));
+      _notify();
+    } catch (_) {
+      _initFuture = null;
+      rethrow;
+    }
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> playTrack(Track t, {List<Track>? list, int? at}) async {
@@ -85,7 +105,7 @@ class PlayerService extends ChangeNotifier {
         currentIndex,
       );
     }
-    notifyListeners();
+    _notify();
     try {
       if (t.isRemote) {
         await player.setUrl(t.remoteStreamUrl!);
@@ -98,7 +118,7 @@ class PlayerService extends ChangeNotifier {
           ? 'Could not stream this track. Check your connection or try again.'
           : 'This audio file could not be played.';
       debugPrint('Playback error: $e');
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -112,7 +132,7 @@ class PlayerService extends ChangeNotifier {
     autoplayNext = enabled;
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool('settings_autoplay_next', enabled);
-    notifyListeners();
+    _notify();
   }
 
   Future<void> toggle() async {
@@ -122,7 +142,7 @@ class PlayerService extends ChangeNotifier {
     } else {
       await player.play();
     }
-    notifyListeners();
+    _notify();
   }
 
   Future<void> seek(Duration d) => player.seek(d);
@@ -145,14 +165,27 @@ class PlayerService extends ChangeNotifier {
     }
   }
 
-  void toggleShuffle() {
+  Future<void> toggleShuffle() async {
     shuffleEnabled = !shuffleEnabled;
-    notifyListeners();
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool('settings_shuffle', shuffleEnabled);
+    _notify();
   }
 
-  void cycleRepeatMode() {
+  Future<void> cycleRepeatMode() async {
     repeatMode = (repeatMode + 1) % 3;
-    notifyListeners();
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setInt('settings_repeat_mode', repeatMode);
+    _notify();
+  }
+
+  Future<void> setPlaybackSpeed(double speed) async {
+    final normalized = speed.clamp(0.5, 2.0).toDouble();
+    playbackSpeed = normalized;
+    await player.setSpeed(normalized);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setDouble('settings_playback_speed', normalized);
+    _notify();
   }
 
   void setSleepTimer(Duration? duration) {
@@ -164,10 +197,10 @@ class PlayerService extends ChangeNotifier {
       _sleepTimer = Timer(duration, () async {
         await player.pause();
         sleepTimerEndsAt = null;
-        notifyListeners();
+        _notify();
       });
     }
-    notifyListeners();
+    _notify();
   }
 
   String get sleepTimerLabel {
@@ -194,9 +227,14 @@ class PlayerService extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _sleepTimer?.cancel();
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    _subscriptions.clear();
     if (_initialized) unawaited(audioHandler.disposeHandler());
-    player.dispose();
+    unawaited(player.dispose());
     super.dispose();
   }
 }
