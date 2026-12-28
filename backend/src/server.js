@@ -11,17 +11,28 @@ const { connect, getDb } = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+const NODE_ENV = process.env.NODE_ENV || 'development';
+const configuredJwtSecret = process.env.JWT_SECRET;
+if (NODE_ENV === 'production' && (!configuredJwtSecret || configuredJwtSecret.length < 32 || configuredJwtSecret === 'dev-secret-change-me')) {
+  throw new Error('Production requires a strong JWT_SECRET of at least 32 characters.');
+}
+const JWT_SECRET = configuredJwtSecret || 'dev-only-secret-change-before-deployment';
 
 if (!fs.existsSync(process.env.UPLOAD_DIR || './storage/uploads')) {
   fs.mkdirSync(process.env.UPLOAD_DIR || './storage/uploads', { recursive: true });
 }
 
-app.use(cors());
+const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || NODE_ENV !== 'production' || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Origin is not allowed by CORS.'));
+  },
+  credentials: true,
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use('/uploads', express.static(path.join(__dirname, '..', process.env.UPLOAD_DIR || 'storage/uploads')));
 
 function authenticate(req, res, next) {
   const auth = req.headers.authorization;
@@ -51,7 +62,8 @@ app.post('/api/auth/register', async (req, res) => {
     return res.status(409).json({ error: 'Username or email already taken' });
   }
   const passwordHash = await bcrypt.hash(password, 10);
-  const userRole = role && ['listener', 'artist', 'admin'].includes(role) ? role : 'listener';
+  // Public registration must never be able to grant administrator privileges.
+  const userRole = role === 'artist' ? 'artist' : 'listener';
   const result = await db.run(
     'INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)',
     [username, email, passwordHash, userRole]
@@ -98,7 +110,7 @@ app.post('/api/artists', authenticate, async (req, res) => {
 app.get('/api/artists/:id', async (req, res) => {
   const db = getDb();
   const profile = await db.get(
-    `SELECT ap.*, u.username, u.email, u.role
+    `SELECT ap.*, u.username
      FROM artist_profiles ap JOIN users u ON ap.user_id = u.id
      WHERE ap.id = ?`,
     [req.params.id]
@@ -193,8 +205,8 @@ app.post('/api/tracks', authenticate, upload.single('file'), async (req, res) =>
   await db.run('INSERT INTO track_fingerprints (track_id, sha256) VALUES (?, ?)', [trackResult.lastID, sha256]);
   await db.run('INSERT INTO upload_scans (track_id, verdict, reason) VALUES (?, ?, ?)', [trackResult.lastID, 'pending_review', 'Scan processing — awaiting review']);
 
-  await db.run('UPDATE tracks SET scan_status = ? WHERE id = ?', ['approved', trackResult.lastID]);
-  await db.run('UPDATE upload_scans SET verdict = ? WHERE track_id = ?', ['approved', trackResult.lastID]);
+  // A file upload and SHA-256 match are not a copyright or safety review.
+  // Keep new media private until an explicit moderation workflow approves it.
 
   const track = await db.get('SELECT * FROM tracks WHERE id = ?', [trackResult.lastID]);
   res.status(201).json({
@@ -246,6 +258,9 @@ app.get('/api/tracks/:id/stream', async (req, res) => {
   if (!track) {
     return res.status(404).json({ error: 'Track not found' });
   }
+  if (track.scan_status !== 'approved') {
+    return res.status(403).json({ error: 'Track is not approved for public streaming' });
+  }
   if (!fs.existsSync(track.file_path)) {
     return res.status(404).json({ error: 'Audio file not found on server' });
   }
@@ -256,8 +271,11 @@ app.get('/api/tracks/:id/stream', async (req, res) => {
 
   if (range) {
     const parts = range.replace(/bytes=/, '').split('-');
-    const start = parseInt(parts[0], 10);
-    const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+    const start = Number.parseInt(parts[0], 10);
+    const end = parts[1] ? Number.parseInt(parts[1], 10) : fileSize - 1;
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || start >= fileSize || end >= fileSize) {
+      return res.status(416).set('Content-Range', `bytes */${fileSize}`).end();
+    }
     const chunksize = end - start + 1;
     const file = fs.createReadStream(track.file_path, { start, end });
     const head = {
