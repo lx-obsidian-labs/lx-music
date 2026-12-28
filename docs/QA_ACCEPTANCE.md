@@ -18,6 +18,10 @@
 - [ ] No dead buttons/placeholders/mock seed data
 
 ## Security / trust
+- [ ] Production startup fails without a strong JWT_SECRET
+- [ ] Public registration cannot create an admin account
+- [ ] Production CORS rejects origins outside CORS_ORIGINS
+- [ ] Pending-review uploads cannot be streamed or listed publicly
 - [ ] No secrets/keys in repo or APK
 - [ ] Ownership declaration stored; scan verdict stored
 - [ ] Only approved/published tracks public
