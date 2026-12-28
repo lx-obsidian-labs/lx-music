@@ -65,9 +65,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 22),
           _section('Experience', [
-            SwitchListTile.adaptive(value: _haptics, activeColor: LXColors.electricBlue, secondary: const Icon(PhosphorIcons.vibrate()), title: const Text('Haptic feedback'), subtitle: const Text('Preference saved on this device.', style: TextStyle(color: LXColors.muted, fontSize: 12)), onChanged: (v) { setState(() => _haptics = v); _save('settings_haptics', v); }),
+            SwitchListTile.adaptive(value: _haptics, activeColor: LXColors.electricBlue, secondary: const Icon(PhosphorIcons.vibrate()), title: const Text('Haptic feedback'), subtitle: const Text('Saved on this device; haptic integration is not connected yet.', style: TextStyle(color: LXColors.muted, fontSize: 12)), onChanged: (v) { setState(() => _haptics = v); _save('settings_haptics', v); }),
             const Divider(height: 1, indent: 16, endIndent: 16),
-            SwitchListTile.adaptive(value: _showExplicit, activeColor: LXColors.electricBlue, secondary: const Icon(PhosphorIcons.warningCircle()), title: const Text('Show explicit-content labels'), subtitle: const Text('Display content labels where metadata is available.', style: TextStyle(color: LXColors.muted, fontSize: 12)), onChanged: (v) { setState(() => _showExplicit = v); _save('settings_explicit', v); }),
+            SwitchListTile.adaptive(value: _showExplicit, activeColor: LXColors.electricBlue, secondary: const Icon(PhosphorIcons.warningCircle()), title: const Text('Show explicit-content labels'), subtitle: const Text('Saved on this device; content filtering is not connected yet.', style: TextStyle(color: LXColors.muted, fontSize: 12)), onChanged: (v) { setState(() => _showExplicit = v); _save('settings_explicit', v); }),
             const Divider(height: 1, indent: 16, endIndent: 16),
             SwitchListTile.adaptive(value: _wifiOnlyArtwork, activeColor: LXColors.electricBlue, secondary: const Icon(PhosphorIcons.image()), title: const Text('Load artwork on Wi-Fi only'), subtitle: const Text('Saved preference; network-aware artwork loading is not yet connected.', style: TextStyle(color: LXColors.muted, fontSize: 12)), onChanged: (v) { setState(() => _wifiOnlyArtwork = v); _save('settings_wifi_artwork', v); }),
           ]),
