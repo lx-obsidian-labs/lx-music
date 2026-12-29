@@ -13,19 +13,42 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _notifications = true;
+
   @override
   void initState() {
     super.initState();
     _loadPreferences();
   }
+
   Future<void> _loadPreferences() async {
     final prefs = await SharedPreferences.getInstance();
-    if (mounted) setState(() => _notifications = prefs.getBool('lx_notifications_enabled') ?? true);
+    if (mounted) {
+      setState(() => _notifications =
+          prefs.getBool('lx_notifications_enabled') ?? true);
+    }
   }
+
   Future<void> _setNotifications(bool value) async {
     setState(() => _notifications = value);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('lx_notifications_enabled', value);
+  }
+
+  Future<void> _sendPasswordReset(AppState app, String? email) async {
+    if (email == null || email.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No account email is available.')),
+      );
+      return;
+    }
+    final sent = await app.resetPassword(email);
+    if (!mounted) return;
+    final message = sent
+        ? 'Password reset email sent to $email.'
+        : (app.error ?? 'Could not send password reset email. Please try again.');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   @override
@@ -48,40 +71,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Profile card at top
           if (u != null) ...[
             ListTile(
               leading: const CircleAvatar(
                 backgroundColor: LXColors.surface2,
                 child: Icon(Icons.person, color: LXColors.muted),
               ),
-              title: Text(u.displayName, style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('@${u.username} · ${u.isArtist ? 'Artist / Creator' : 'Listener'}'),
+              title: Text(u.displayName,
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(
+                  '@${u.username} · ${u.isArtist ? 'Artist / Creator' : 'Listener'}'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.pop(context);
-              },
+              onTap: () => Navigator.pop(context),
             ),
             const Divider(height: 1),
           ],
-
-          // Account section
-          const Text('Account', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          const Text('Account',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           ListTile(
             leading: const Icon(Icons.lock_outline),
             title: const Text('Password'),
-            subtitle: const Text('Change your password'),
+            subtitle: const Text('Send a password reset email'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () {
-              final email = u?.email;
-              if (email == null || email.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No account email is available.')));
-                return;
-              }
-              final error = await app.resetPassword(email);
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error ?? 'Password reset email sent to $email.')));
-            },
+            onTap: () => _sendPasswordReset(app, u?.email),
           ),
           ListTile(
             leading: const Icon(Icons.g_mobiledata),
@@ -89,40 +101,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: const Text('Currently enabled'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Google sign-in is available on the sign-in screen.')));
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                    content: Text(
+                        'Google sign-in is available on the sign-in screen.')),
+              );
             },
           ),
           const Divider(height: 1),
-
-          // Profile section
-          const Text('Profile', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          const Text('Profile',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           ListTile(
             leading: const Icon(Icons.edit),
             title: const Text('Edit profile'),
             subtitle: const Text('Use Edit name on your profile screen'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () {
-              Navigator.pop(context);
-            },
+            onTap: () => Navigator.pop(context),
           ),
           const Divider(height: 1),
-
-          // Notifications section
-          const Text('Notifications', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          const Text('Notifications',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           ListTile(
             leading: const Icon(Icons.notifications),
             title: const Text('New upload notifications'),
-            subtitle: const Text('Save your preference on this device. Push alerts are not yet available.'),
+            subtitle: const Text(
+                'Save your preference on this device. Push alerts are not yet available.'),
             trailing: Switch(
               value: _notifications,
-              activeColor: LXColors.electricBlue,
+              activeThumbColor: LXColors.electricBlue,
               onChanged: _setNotifications,
             ),
           ),
           const Divider(height: 1),
-
-          // About section
-          const Text('About', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          const Text('About',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('LX Music'),
@@ -133,17 +145,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 builder: (c) => AlertDialog(
                   backgroundColor: LXColors.surface,
                   title: const Text('LX Music'),
-                  content: const Text('LX Music - premium music streaming and creator platform by LX Obsidian Labs.\nVersion 0.1.0+1. Prototype / active development.'),
+                  content: const Text(
+                      'LX Music - premium music streaming and creator platform by LX Obsidian Labs.\nVersion 0.1.0+1. Prototype / active development.'),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK')),
+                    TextButton(
+                        onPressed: () => Navigator.pop(c),
+                        child: const Text('OK')),
                   ],
                 ),
               );
             },
           ),
           const Divider(height: 1),
-
-          // Logout button at the bottom
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
@@ -153,20 +166,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   builder: (c) => AlertDialog(
                     backgroundColor: LXColors.surface,
                     title: const Text('Sign out?'),
-                    content: const Text('You can sign back in anytime. Your uploads and playlists stay saved on this device.'),
+                    content: const Text(
+                        'You can sign back in anytime. Your uploads and playlists stay saved on this device.'),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                      ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sign out')),
+                      TextButton(
+                          onPressed: () => Navigator.pop(c, false),
+                          child: const Text('Cancel')),
+                      ElevatedButton(
+                          onPressed: () => Navigator.pop(c, true),
+                          child: const Text('Sign out')),
                     ],
                   ),
                 );
-                if (confirm == true && context.mounted) {
+                if (confirm == true && mounted) {
                   await app.logout();
-                  Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const AuthScreen()), (_) => false);
+                  if (!mounted) return;
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const AuthScreen()),
+                    (_) => false,
+                  );
                 }
               },
               style: ElevatedButton.styleFrom(backgroundColor: LXColors.danger),
-              child: const Text('Sign out', style: TextStyle(color: Colors.white)),
+              child: const Text('Sign out',
+                  style: TextStyle(color: Colors.white)),
             ),
           ),
         ],
