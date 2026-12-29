@@ -99,7 +99,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.edit),
             title: const Text('Edit profile'),
-            subtitle: const Text('Change display name, username, or bio'),
+            subtitle: const Text('Use Edit name on your profile screen'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () {
               Navigator.pop(context);
@@ -112,7 +112,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.notifications),
             title: const Text('New upload notifications'),
-            subtitle: const Text('Get notified when artists you follow upload new music'),
+            subtitle: const Text('Save your preference on this device. Push alerts are not yet available.'),
             trailing: Switch(
               value: _notifications,
               activeColor: LXColors.electricBlue,
