@@ -49,7 +49,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SizedBox(
-        height: 420,
+        height: 520,
         child: Column(
           children: [
             const SizedBox(height: 8),
@@ -81,12 +81,12 @@ class _CommentsSheetState extends State<CommentsSheet> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
                   Expanded(child: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'Add a comment...'), textInputAction: TextInputAction.send, onSubmitted: (_) => _send())),
                   const SizedBox(width: 8),
-                  IconButton(icon: sending ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_rounded, color: LXColors.electricBlue), onPressed: sending ? null : _send, tooltip: 'Send comment'),
+                  IconButton(icon: sending ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.send_rounded, color: LXColors.electricBlue), onPressed: sending ? null : _send, tooltip: 'Send comment'),
                 ],
               ),
             ),
@@ -96,8 +96,3 @@ class _CommentsSheetState extends State<CommentsSheet> {
     );
   }
 }
-
-
-
-
-

@@ -190,6 +190,16 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updateProfile({String? displayName}) async {
+    if (currentUser == null) return;
+    final name = (displayName ?? '').trim();
+    if (name.isEmpty) return;
+    await db.updateProfile(userId: currentUser!.id, displayName: name);
+    try { await FirebaseAuth.instance.currentUser?.updateDisplayName(name); } catch (_) {}
+    currentUser = await db.getUser(currentUser!.id);
+    notifyListeners();
+  }
+
   Future<String?> uploadTrack({
     required File file,
     required String title,

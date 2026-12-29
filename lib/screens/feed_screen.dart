@@ -65,7 +65,7 @@ class _EmptyFeed extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: const [
-            Icon(Icons.graphic_eq_rounded, size: 72, color: LXColors.electricBlue),
+            Icon(Icons.music_note_rounded, size: 72, color: LXColors.electricBlue),
             SizedBox(height: 16),
             Text('No music yet', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             SizedBox(height: 8),
@@ -95,9 +95,9 @@ class _FeedCard extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF12121A), Color(0xFF0B0B0F), Color(0xFF16213A)],
+              colors: [LXColors.obsidian2, LXColors.obsidian],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
@@ -110,12 +110,16 @@ class _FeedCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 220,
-                  height: 220,
+                  width: 240,
+                  height: 240,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    gradient: const LinearGradient(colors: [Color(0xFF2E6BFF), Color(0xFF111827)]),
-                    boxShadow: const [BoxShadow(color: Color(0x442E6BFF), blurRadius: 40, offset: Offset(0, 20))],
+                    borderRadius: BorderRadius.circular(32),
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF3B82F6), Color(0x8B5CF6)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: const [BoxShadow(color: Color(0x333B82F6), blurRadius: 40, offset: Offset(0, 20))],
                   ),
                   child: const Icon(Icons.album_rounded, size: 120, color: Colors.white70),
                 ),
@@ -184,7 +188,7 @@ class _FeedCard extends StatelessWidget {
                 IconButton(
                   tooltip: 'Play',
                   onPressed: () { player.playTrack(track, list: tracks, at: index); app.recordPlay(track); },
-                  icon: const Icon(Icons.play_arrow_rounded),
+                  icon: const Icon(Icons.play_arrow_rounded, color: LXColors.electricBlue),
                 ),
                 IconButton(
                   tooltip: player.playing && player.current?.id == track.id ? 'Pause' : 'Play',
@@ -201,7 +205,7 @@ class _FeedCard extends StatelessWidget {
                 IconButton(
                   tooltip: 'Open player',
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: player, child: PlayerScreen(track: track)))),
-                  icon: const Icon(Icons.open_in_full_rounded),
+                  icon: const Icon(Icons.open_in_full_rounded, color: LXColors.electricBlue),
                 ),
                 const Spacer(),
                 Text('${track.plays} plays', style: const TextStyle(color: LXColors.muted, fontSize: 12)),
@@ -210,6 +214,42 @@ class _FeedCard extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _addToPlaylist(BuildContext context, AppState app, Track track) async {
+    final pls = await app.playlists();
+    if (!context.mounted) return;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: LXColors.surface,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Save to playlist', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              const SizedBox(height: 8),
+              if (pls.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('No playlists yet. Create one from your Profile.', style: TextStyle(color: LXColors.muted)),
+                ),
+              ...pls.map((p) => ListTile(
+                  leading: const Icon(Icons.queue_music_rounded, color: LXColors.electricBlue),
+                  title: Text(p['name'] as String),
+                  onTap: () async {
+                    await app.addToPlaylist(p['id'] as String, track.id);
+                    if (c.mounted) Navigator.pop(c);
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Added to ${p['name']}')));
+                  },
+                )),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -231,40 +271,4 @@ class _Action extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<void> _addToPlaylist(BuildContext context, AppState app, Track track) async {
-  final pls = await app.playlists();
-  if (!context.mounted) return;
-  showModalBottomSheet(
-    context: context,
-    backgroundColor: LXColors.surface,
-    builder: (c) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Save to playlist', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-            const SizedBox(height: 8),
-            if (pls.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('No playlists yet. Create one from your Profile.', style: TextStyle(color: LXColors.muted)),
-              ),
-            ...pls.map((p) => ListTile(
-                  leading: const Icon(Icons.queue_music_rounded, color: LXColors.electricBlue),
-                  title: Text(p['name'] as String),
-                  onTap: () async {
-                    await app.addToPlaylist(p['id'] as String, track.id);
-                    if (c.mounted) Navigator.pop(c);
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Added to ${p['name']}')));
-                  },
-                )),
-          ],
-        ),
-      ),
-    ),
-  );
 }

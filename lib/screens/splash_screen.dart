@@ -14,7 +14,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(milliseconds: 1200), () {
+    Timer(const Duration(milliseconds: 1600), () {
       final app = context.read<AppState>();
       final next = app.currentUser == null ? const AuthScreen() : const HomeShell();
       if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => next));
@@ -25,32 +25,40 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [Color(0xFF0B0B0F), Color(0xFF121A33)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          gradient: LinearGradient(
+            colors: [Color(0xFF0D0A12), Color(0xFF1E1C26)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
         ),
         child: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
-              width: 96, height: 96,
+              width: 104, height: 104,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
-                gradient: const LinearGradient(colors: [Color(0xFF2E6BFF), Color(0xFF7A5CFF)]),
-                boxShadow: const [BoxShadow(color: Color(0x552E6BFF), blurRadius: 30, offset: Offset(0,10))],
+                borderRadius: BorderRadius.circular(32),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF3B82F6), Color(0x8B5CF6)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: const [BoxShadow(color: Color(0x333B82F6), blurRadius: 40, offset: Offset(0, 20))],
               ),
-              child: const Icon(Icons.graphic_eq_rounded, color: Colors.white, size: 52),
+              child: const Center(
+                child: Icon(Icons.music_note_rounded, color: Colors.white, size: 56),
+              ),
             ),
-            const SizedBox(height: 24),
-            const Text('LX Music', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-            const SizedBox(height: 8),
-            const Text('Premium sound. Real creators.', style: TextStyle(color: Color(0xFF9AA0B2), fontSize: 15)),
+            const SizedBox(height: 32),
+            const Text('LX Music', style: TextStyle(fontSize: 38, fontWeight: FontWeight.w900, letterSpacing: -0.8, color: Colors.white)),
+            const SizedBox(height: 12),
+            Text('Premium sound. Real creators.', style: const TextStyle(color: Color(0xFF9AA0B2), fontSize: 16)),
             const SizedBox(height: 6),
-            const Text('LX Music by LX Obsidian Labs', style: TextStyle(color: Color(0xFF8EA2FF), fontSize: 13, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 36),
-            const Text('Developed and powered by LX Obsidian Labs.', style: TextStyle(color: Color(0xFF7E8598), fontSize: 12)),
+            const Text('LX Music by LX Obsidian Labs', style: TextStyle(color: Color(0xFF6B7280), fontSize: 13, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 32),
+            const Text('Developed and powered by LX Obsidian Labs.', style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
           ]),
         ),
       ),
     );
   }
 }
-
-

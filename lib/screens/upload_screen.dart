@@ -117,15 +117,15 @@ class _UploadScreenState extends State<UploadScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Upload studio')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(24),
         children: [
-          const Text('Upload original music', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          const Text('Upload original music', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           const Text(
             'LX Music accepts only music you own or are licensed to distribute. Every upload is scanned before publishing.',
             style: TextStyle(color: LXColors.muted),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           OutlinedButton.icon(
             onPressed: busy ? null : pick,
             icon: const Icon(Icons.audio_file_outlined),
@@ -136,7 +136,7 @@ class _UploadScreenState extends State<UploadScreen> {
               padding: const EdgeInsets.only(top: 8),
               child: Text('Selected: $fileName (${_formatBytes(fileSize!)})', style: const TextStyle(color: LXColors.muted, fontSize: 12)),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           TextField(
             controller: title,
             textInputAction: TextInputAction.next,
@@ -189,15 +189,15 @@ class _UploadScreenState extends State<UploadScreen> {
           if (msg != null)
             Container(
               padding: const EdgeInsets.all(12),
-              margin: const EdgeInsets.only(bottom: 8),
+              margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
                 color: (ok ? LXColors.success : LXColors.danger).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: (ok ? LXColors.success : LXColors.danger).withValues(alpha: 0.35)),
               ),
               child: Text(msg!, style: TextStyle(color: ok ? LXColors.success : LXColors.danger)),
             ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           ElevatedButton.icon(
             onPressed: busy ? null : submit,
             icon: busy
@@ -205,19 +205,22 @@ class _UploadScreenState extends State<UploadScreen> {
                 : const Icon(Icons.verified_outlined),
             label: Text(busy ? 'Scanning & publishing...' : 'Scan & publish'),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: LXColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: LXColors.border)),
-            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('What the scan checks', style: TextStyle(fontWeight: FontWeight.w700)),
-              SizedBox(height: 8),
-              Text('• File format/signature and size limits\n• SHA-256 fingerprint and internal duplicate check\n• Ownership declaration required before publish\n• Basic corruption/silence heuristic', style: TextStyle(color: LXColors.muted, height: 1.5, fontSize: 12)),
-              SizedBox(height: 8),
-              Text('Scan reduces risk but does not prove copyright ownership.', style: TextStyle(color: LXColors.muted, fontSize: 12, fontStyle: FontStyle.italic)),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: LXColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: LXColors.border)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('What the scan checks', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Text('• File format/signature and size limits', style: const TextStyle(color: LXColors.muted, height: 1.5, fontSize: 12)),
+              Text('• SHA-256 fingerprint and duplicate-catalog check', style: const TextStyle(color: LXColors.muted, height: 1.5, fontSize: 12)),
+              Text('• Ownership declaration gate', style: const TextStyle(color: LXColors.muted, height: 1.5, fontSize: 12)),
+              Text('• Corruption/silence heuristic', style: const TextStyle(color: LXColors.muted, height: 1.5, fontSize: 12)),
+              const SizedBox(height: 8),
+              const Text('Scan reduces risk but does not prove copyright ownership.', style: TextStyle(color: LXColors.muted, fontSize: 12, fontStyle: FontStyle.italic)),
             ]),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           const Text('Developed and powered by LX Obsidian Labs.', style: TextStyle(color: LXColors.muted, fontSize: 12), textAlign: TextAlign.center),
         ],
       ),

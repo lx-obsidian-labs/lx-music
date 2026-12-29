@@ -21,7 +21,7 @@ class _HomeShellState extends State<HomeShell> {
       FeedScreen(player: player),
       DiscoverScreen(player: player),
       UploadScreen(onPublished: ()=>setState(()=>idx=0)),
-      const ActivityScreen(),
+      ActivityScreen(),
       ProfileScreen(player: player),
     ];
     return ChangeNotifierProvider.value(value: player, child: Scaffold(
@@ -29,7 +29,7 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children:[
         const _MiniPlayer(),
         NavigationBar(
-          backgroundColor: const Color(0xFF101016),
+          backgroundColor: LXColors.obsidian,
           selectedIndex: idx,
           onDestinationSelected: (i)=>setState(()=>idx=i),
           destinations: const [
@@ -54,20 +54,32 @@ class _MiniPlayer extends StatelessWidget {
     return GestureDetector(
       onTap: ()=>Navigator.of(context).push(MaterialPageRoute(builder: (_)=>ChangeNotifierProvider.value(value:p, child: PlayerScreen(track: t)))),
       child: Container(
-        height: 64, margin: const EdgeInsets.fromLTRB(8,0,8,6), padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(color: LXColors.surface2, borderRadius: BorderRadius.circular(14), border: Border.all(color: LXColors.border)),
+        height: 68, margin: const EdgeInsets.fromLTRB(8,0,8,8), padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: LXColors.surface3,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: LXColors.border),
+        ),
         child: Row(children:[
-          Container(width:42,height:42, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors:[Color(0xFF2E6BFF),Color(0xFF7A5CFF)])), child: const Icon(Icons.music_note, color: Colors.white)),
-          const SizedBox(width: 10),
+          Container(
+            width: 44, height: 44, decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              gradient: const LinearGradient(colors: [Color(0xFF3B82F6), Color(0x8B5CF6)]),
+            ),
+            child: const Icon(Icons.music_note, color: Colors.white, size: 24),
+          ),
+          const SizedBox(width: 12),
           Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children:[
-            Text(t.title, maxLines:1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(t.artistName, maxLines:1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LXColors.muted, fontSize: 12)),
+            Text(t.title, maxLines:1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+            Text(t.artistName, maxLines:1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LXColors.textMuted, fontSize: 10)),
           ])),
-          IconButton(icon: Icon(p.playing?Icons.pause_circle_filled:Icons.play_circle_filled, color: LXColors.electricBlue, size: 34), onPressed: p.toggle),
-          IconButton(icon: const Icon(Icons.skip_next_rounded), onPressed: p.next),
+          IconButton(
+            icon: Icon(p.playing?Icons.pause_circle_filled:Icons.play_circle_filled, color: LXColors.electricBlue, size: 32),
+            onPressed: p.toggle,
+          ),
+          IconButton(icon: const Icon(Icons.skip_next_rounded), onPressed: p.next, color: LXColors.muted),
         ]),
       ),
     );
   }
 }
-

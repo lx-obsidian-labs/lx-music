@@ -57,7 +57,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() { loading = false; msg = 'Could not scan device music: $e'; });
+      setState(() {
+        loading = false;
+        msg = 'Could not scan device music.';
+      });
     }
   }
 
@@ -99,10 +102,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   children: [
                     const Icon(Icons.folder_open, size: 64, color: LXColors.muted),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Allow audio access to scan music on your device. Local files stay on your device and are never auto-uploaded to LX Music.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: LXColors.muted, height: 1.4),
+                      style: const TextStyle(color: LXColors.muted, height: 1.4),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(onPressed: _check, child: const Text('Grant permission & scan')),
@@ -124,13 +127,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       final s = songs[i];
                       final t = tracks[i];
                       return Card(
+                        margin: const EdgeInsets.only(bottom: 12),
                         child: ListTile(
-                          leading: const Icon(Icons.library_music_rounded, color: LXColors.electricBlue),
+                          leading: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              gradient: const LinearGradient(colors: [Color(0xFF3B82F6), Color(0x8B5CF6)]),
+                            ),
+                            child: const Icon(Icons.library_music_rounded, color: Colors.white),
+                          ),
                           title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                           subtitle: Text('${s.artist ?? 'Unknown artist'} · ${s.album ?? 'Unknown album'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LXColors.muted)),
                           trailing: IconButton(
                             tooltip: 'Play local track',
-                            icon: const Icon(Icons.play_arrow_rounded),
+                            icon: const Icon(Icons.play_arrow_rounded, color: LXColors.electricBlue),
                             onPressed: () {
                               widget.player.playTrack(t, list: tracks, at: i);
                               Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));

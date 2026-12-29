@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../state/app_state.dart';
+import '../theme.dart';
+import '../screens/auth_screen.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final u = app.currentUser;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Settings'),
+        automaticallyImplyLeading: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.close),
+            tooltip: 'Close',
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          // Profile card at top
+          if (u != null) ...[
+            ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: LXColors.surface2,
+                child: Icon(Icons.person, color: LXColors.muted),
+              ),
+              title: Text(u.displayName, style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text('@${u.username} · ${u.isArtist ? 'Artist / Creator' : 'Listener'}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.pop(context);
+              },
+            ),
+            const Divider(height: 1),
+          ],
+
+          // Account section
+          const Text('Account', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          ListTile(
+            leading: const Icon(Icons.lock_outline),
+            title: const Text('Password'),
+            subtitle: const Text('Change your password'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Coming soon')));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.g_mobiledata),
+            title: const Text('Sign in with Google'),
+            subtitle: const Text('Currently enabled'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Google Sign-In is always enabled')));
+            },
+          ),
+          const Divider(height: 1),
+
+          // Profile section
+          const Text('Profile', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          ListTile(
+            leading: const Icon(Icons.edit),
+            title: const Text('Edit profile'),
+            subtitle: const Text('Change display name, username, or bio'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () {
+              Navigator.pop(context);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Use Edit profile in your account screen')));
+              }
+            },
+          ),
+          const Divider(height: 1),
+
+          // Notifications section
+          const Text('Notifications', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          ListTile(
+            leading: const Icon(Icons.notifications),
+            title: const Text('New upload notifications'),
+            subtitle: const Text('Get notified when artists you follow upload new music'),
+            trailing: Switch(
+              value: true,
+              activeColor: LXColors.electricBlue,
+              onChanged: (_) {},
+            ),
+          ),
+          const Divider(height: 1),
+
+          // About section
+          const Text('About', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('LX Music'),
+            subtitle: const Text('Version 0.1.0+1'),
+            onTap: () {
+              showDialog(
+                context: context,
+                builder: (c) => AlertDialog(
+                  backgroundColor: LXColors.surface,
+                  title: const Text('LX Music'),
+                  content: const Text('LX Music - premium music streaming and creator platform by LX Obsidian Labs.\nVersion 0.1.0+1. Prototype / active development.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK')),
+                  ],
+                ),
+              );
+            },
+          ),
+          const Divider(height: 1),
+
+          // Logout button at the bottom
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () async {
+                final confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    backgroundColor: LXColors.surface,
+                    title: const Text('Sign out?'),
+                    content: const Text('You can sign back in anytime. Your uploads and playlists stay saved on this device.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                      ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sign out')),
+                    ],
+                  ),
+                );
+                if (confirm == true && context.mounted) {
+                  await app.logout();
+                  Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const AuthScreen()), (_) => false);
+                }
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: LXColors.danger),
+              child: const Text('Sign out', style: TextStyle(color: Colors.white)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
