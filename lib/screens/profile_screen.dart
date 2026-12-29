@@ -55,7 +55,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 displayName: u.displayName,
                 username: u.username,
                 isArtist: u.isArtist,
-                onEdit: () => _showEditDialog(context, u.displayName ?? ''),
+                onEdit: () => _showEditDialog(context, u.displayName),
                 onSignOut: () => _confirmSignOut(context, app),
                 onSettings: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
               ),
