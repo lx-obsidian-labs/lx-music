@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../models/models.dart';
 import 'player_screen.dart';
 import 'auth_screen.dart';
+import 'settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final PlayerService player;
@@ -56,6 +57,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 isArtist: u.isArtist,
                 onEdit: () => _showEditDialog(context, u.displayName ?? ''),
                 onSignOut: () => _confirmSignOut(context, app),
+                onSettings: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
               ),
               const SizedBox(height: 20),
               Row(
@@ -208,7 +210,8 @@ class _ProfileHero extends StatelessWidget {
   final bool isArtist;
   final VoidCallback onEdit;
   final VoidCallback onSignOut;
-  const _ProfileHero({required this.displayName, required this.username, required this.isArtist, required this.onEdit, required this.onSignOut});
+  final VoidCallback onSettings;
+  const _ProfileHero({required this.displayName, required this.username, required this.isArtist, required this.onEdit, required this.onSignOut, required this.onSettings});
 
   @override
   Widget build(BuildContext context) {
@@ -258,6 +261,13 @@ class _ProfileHero extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
+              OutlinedButton.icon(
+                onPressed: onSettings,
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38)),
+                icon: const Icon(Icons.settings_outlined, size: 18),
+                label: const Text('Settings'),
+              ),
+              const SizedBox(width: 8),
               OutlinedButton(
                 onPressed: onSignOut,
                 style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38)),
