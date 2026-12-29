@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../state/app_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../theme.dart';
 import 'auth_screen.dart';
 
@@ -13,7 +12,6 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
   int _currentPage = 0;
-  bool _showSkip = true;
 
   final List<OnboardingPage> _pages = [
     OnboardingPage(
@@ -47,11 +45,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
-  void _finishOnboarding() {
-    // Store that onboarding was shown
-    if (context.mounted) {
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AuthScreen()));
-    }
+  Future<void> _finishOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('lx_onboarding_complete', true);
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AuthScreen()));
   }
 
   @override
@@ -141,7 +139,37 @@ class OnboardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Each page will be built with its content
-    return Container();
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(28, 64, 28, 28),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF0B0B0F), Color(0xFF171B2C), Color(0xFF101016)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 156,
+            height: 156,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(44),
+              gradient: LinearGradient(colors: [color, const Color(0xFF7C3AED)]),
+              boxShadow: [BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 42, offset: const Offset(0, 18))],
+            ),
+            child: Icon(icon, color: Colors.white, size: 76),
+          ),
+          const SizedBox(height: 48),
+          Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 28, height: 1.15, fontWeight: FontWeight.w900, letterSpacing: -0.6)),
+          const SizedBox(height: 16),
+          Text(body, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFADB4C8), fontSize: 15, height: 1.65)),
+          const SizedBox(height: 36),
+          const Text('LX MUSIC  •  LX OBSIDIAN LABS', style: TextStyle(color: Color(0xFF7885A8), fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
   }
 }
