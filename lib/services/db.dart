@@ -76,7 +76,7 @@ class AppDb {
       final rows = await d.query('users', where: 'username = ?', whereArgs: [candidate], limit: 1);
       if (rows.isEmpty || (rows.first['id'] as String) == id) return candidate;
       n++;
-      candidate = '${base}$n';
+      candidate = '$base$n';
     }
   }
 
@@ -177,6 +177,18 @@ class AppDb {
   Future<String> createPlaylist(String userId, String name) async { final d = await db; final id = _uuid.v4(); await d.insert('playlists', {'id': id, 'user_id': userId, 'name': name, 'created_at': DateTime.now().toIso8601String()}); return id; }
 
   Future<void> addTrackToPlaylist(String playlistId, String trackId) async { final d = await db; await d.insert('playlist_tracks', {'playlist_id': playlistId, 'track_id': trackId, 'added_at': DateTime.now().toIso8601String()}, conflictAlgorithm: ConflictAlgorithm.ignore); }
+
+  Future<void> removeTrackFromPlaylist(String playlistId, String trackId) async { final d = await db; await d.delete('playlist_tracks', where: 'playlist_id = ? AND track_id = ?', whereArgs: [playlistId, trackId]); }
+
+  Future<void> deletePlaylist(String playlistId) async {
+    final d = await db;
+    await d.transaction((txn) async {
+      await txn.delete('playlist_tracks', where: 'playlist_id = ?', whereArgs: [playlistId]);
+      await txn.delete('playlists', where: 'id = ?', whereArgs: [playlistId]);
+    });
+  }
+
+  Future<void> markNotificationsRead(String userId) async { final d = await db; await d.update('notifications', {'read_flag': 1}, where: 'user_id = ?', whereArgs: [userId]); }
 
   Future<List<Track>> tracksInPlaylist(String playlistId) async { final d = await db; final r = await d.rawQuery('SELECT t.* FROM tracks t INNER JOIN playlist_tracks pt ON pt.track_id = t.id WHERE pt.playlist_id = ? ORDER BY pt.added_at DESC', [playlistId]); return r.map(Track.fromMap).toList(); }
 

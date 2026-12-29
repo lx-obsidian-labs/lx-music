@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'onboarding_screen.dart';
+import '../theme.dart';
 import '../state/app_state.dart';
 import 'auth_screen.dart';
 import 'home_shell.dart';
@@ -47,7 +48,7 @@ class _SplashScreenState extends State<SplashScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(32),
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF3B82F6), Color(0x8B5CF6)],
+                  colors: [Color(0xFF3B82F6), Color(0xFF8B5CF6)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -60,11 +61,11 @@ class _SplashScreenState extends State<SplashScreen> {
             const SizedBox(height: 32),
             const Text('LX Music', style: TextStyle(fontSize: 38, fontWeight: FontWeight.w900, letterSpacing: -0.8, color: Colors.white)),
             const SizedBox(height: 12),
-            Text('Premium sound. Real creators.', style: const TextStyle(color: Color(0xFF9AA0B2), fontSize: 16)),
+            Text('Premium sound. Real creators.', style: const TextStyle(color: LXColors.muted, fontSize: 16)),
             const SizedBox(height: 6),
-            const Text('LX Music by LX Obsidian Labs', style: TextStyle(color: Color(0xFF6B7280), fontSize: 13, fontWeight: FontWeight.w600)),
+            const Text('LX Music by LX Obsidian Labs', style: TextStyle(color: LXColors.textMuted, fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 32),
-            const Text('Developed and powered by LX Obsidian Labs.', style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
+            const Text('Developed and powered by LX Obsidian Labs.', style: TextStyle(color: LXColors.textMuted, fontSize: 12)),
           ]),
         ),
       ),

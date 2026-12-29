@@ -20,6 +20,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, int> _stats = const {'followers': 0, 'following': 0};
   List<Map<String, Object?>> _playlists = const [];
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -29,20 +30,98 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _load() async {
     final app = context.read<AppState>();
-    final results = await Future.wait([app.myStats(), app.playlists()]);
+    try {
+      final results = await Future.wait([app.myStats(), app.playlists()]);
+      if (!mounted) return;
+      setState(() {
+        _stats = results[0] as Map<String, int>;
+        _playlists = results[1] as List<Map<String, Object?>>;
+        _error = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = 'Could not load your profile stats. Pull to retry.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _createPlaylist() async {
+    final ctrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: LXColors.surface2,
+        title: const Text('New playlist', style: TextStyle(color: LXColors.text)),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 60,
+          decoration: const InputDecoration(hintText: 'Playlist name'),
+          onSubmitted: (v) => Navigator.pop(c, v.trim()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Text('Create')),
+        ],
+      ),
+    );
+    if (!mounted || name == null || name.isEmpty) return;
+    final created = await context.read<AppState>().createPlaylist(name);
     if (!mounted) return;
-    setState(() {
-      _stats = results[0] as Map<String, int>;
-      _playlists = results[1] as List<Map<String, Object?>>;
-      _loading = false;
-    });
+    if (created == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.read<AppState>().error ?? 'Could not create playlist.')),
+      );
+      return;
+    }
+    await _load();
+  }
+
+  Future<void> _deletePlaylist(String id, String name) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: LXColors.surface2,
+        title: const Text('Delete playlist?', style: TextStyle(color: LXColors.text)),
+        content: Text('Delete "$name"? Your uploaded files will not be removed.',
+            style: const TextStyle(color: LXColors.muted)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (!mounted || confirm != true) return;
+    await context.read<AppState>().deletePlaylist(id);
+    if (mounted) await _load();
   }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final u = app.currentUser;
-    if (u == null) return const SizedBox.shrink();
+    if (u == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Sign in to see your profile.', style: TextStyle(color: LXColors.muted)),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const AuthScreen()),
+                  (_) => false,
+                ),
+                child: const Text('Sign in'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final myTracks = app.myTracks;
     return Scaffold(
       body: SafeArea(
@@ -55,11 +134,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 displayName: u.displayName,
                 username: u.username,
                 isArtist: u.isArtist,
-                onEdit: () => _showEditDialog(context, u.displayName),
-                onSignOut: () => _confirmSignOut(context, app),
+                onEdit: () => _showEditDialog(u.displayName),
+                onSignOut: () => _confirmSignOut(app),
                 onSettings: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
               ),
               const SizedBox(height: 20),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(_error!, style: const TextStyle(color: LXColors.danger, fontSize: 12)),
+                ),
               Row(
                 children: [
                   Expanded(child: _StatCard(label: 'Uploads', value: '${myTracks.length}', icon: Icons.library_music_outlined)),
@@ -81,28 +165,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
               else
                 ...myTracks.map((t) => _TrackCard(track: t, player: widget.player)),
               const SizedBox(height: 24),
-              _SectionTitle('Playlists'),
+              Row(
+                children: [
+                  const Expanded(child: _SectionTitle('Playlists')),
+                  IconButton(
+                    tooltip: 'New playlist',
+                    onPressed: _createPlaylist,
+                    icon: const Icon(Icons.add_circle_outline, color: LXColors.electricBlue),
+                  ),
+                ],
+              ),
               const SizedBox(height: 8),
               if (_playlists.isEmpty)
                 _EmptyState(
                   icon: Icons.queue_music_outlined,
                   title: _loading ? 'Loading playlists...' : 'No playlists yet',
-                  subtitle: 'Save tracks from the feed to build your collection.',
+                  subtitle: 'Create one here or save tracks from the feed to build your collection.',
                 )
               else
-                ..._playlists.map((p) => Card(
-                      child: ListTile(
-                        leading: Container(
-                          width: 44, height: 44,
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0xFF3B82F6), Color(0xFF8B5CF6)])),
-                          child: const Icon(Icons.queue_music, color: Colors.white),
-                        ),
-                        title: Text((p['name'] ?? 'Playlist').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: const Text('Tap to open', style: TextStyle(color: LXColors.muted)),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _openPlaylist(context, app, widget.player, (p['id'] ?? '').toString(), (p['name'] ?? 'Playlist').toString()),
+                ..._playlists.map((p) {
+                  final id = (p['id'] ?? '').toString();
+                  final name = (p['name'] ?? 'Playlist').toString();
+                  return Card(
+                    child: ListTile(
+                      leading: Container(
+                        width: 44, height: 44,
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [LXColors.electricBlue, LXColors.electricIndigo])),
+                        child: const Icon(Icons.queue_music, color: Colors.white),
                       ),
-                    )),
+                      title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700, color: LXColors.text)),
+                      subtitle: const Text('Tap to open', style: TextStyle(color: LXColors.muted)),
+                      trailing: IconButton(
+                        tooltip: 'Delete playlist',
+                        onPressed: () => _deletePlaylist(id, name),
+                        icon: const Icon(Icons.delete_outline, color: LXColors.muted),
+                      ),
+                      onTap: () => _openPlaylist(context, app, widget.player, id, name),
+                    ),
+                  );
+                }),
               const SizedBox(height: 24),
               Container(
                 padding: const EdgeInsets.all(16),
@@ -133,41 +234,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<void> _confirmSignOut(BuildContext context, AppState app) async {
+  Future<void> _confirmSignOut(AppState app) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: LXColors.surface,
-        title: const Text('Sign out?'),
-        content: const Text('You can sign back in anytime. Your uploads and playlists stay saved on this device.'),
+        backgroundColor: LXColors.surface2,
+        title: const Text('Sign out?', style: TextStyle(color: LXColors.text)),
+        content: const Text('You can sign back in anytime. Your uploads and playlists stay saved on this device.', style: TextStyle(color: LXColors.muted)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sign out')),
         ],
       ),
     );
-    if (confirm == true && context.mounted) {
+    if (confirm == true && mounted) {
       await app.logout();
-      if (!context.mounted) return;
+      if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const AuthScreen()), (_) => false);
     }
   }
 
-  Future<void> _showEditDialog(BuildContext context, String currentName) async {
+  Future<void> _showEditDialog(String currentName) async {
     final ctrl = TextEditingController(text: currentName);
     final name = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: LXColors.surface,
-        title: const Text('Edit display name'),
+        backgroundColor: LXColors.surface2,
+        title: const Text('Edit display name', style: TextStyle(color: LXColors.text)),
         content: TextField(
           controller: ctrl,
           autofocus: true,
+          maxLength: 60,
           decoration: const InputDecoration(hintText: 'Display name'),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
-          ElevatedButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Text('Save')),
+          FilledButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Text('Save')),
         ],
       ),
     );
@@ -175,32 +277,93 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await context.read<AppState>().updateProfile(displayName: name);
   }
 
-  Future<void> _openPlaylist(BuildContext context, AppState app, PlayerService player, String id, String name) async {
-    final tracks = await app.playlistTracks(id);
-    if (!context.mounted) return;
+  void _openPlaylist(BuildContext context, AppState app, PlayerService player, String id, String name) {
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => Scaffold(
-        appBar: AppBar(title: Text(name)),
-        body: tracks.isEmpty
-            ? const Center(child: Text('No tracks in this playlist yet.\nSave tracks from the feed.', textAlign: TextAlign.center, style: TextStyle(color: LXColors.muted)))
-            : ListView.builder(
-                itemCount: tracks.length,
-                itemBuilder: (c, i) {
-                  final t = tracks[i];
-                  return ListTile(
-                    leading: const Icon(Icons.music_note, color: LXColors.electricBlue),
-                    title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(t.artistName, style: const TextStyle(color: LXColors.muted)),
-                    trailing: const Icon(Icons.play_arrow_rounded),
-                    onTap: () {
-                      player.playTrack(t, list: tracks, at: i);
-                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: player, child: PlayerScreen(track: t))));
-                    },
-                  );
-                },
-              ),
-      ),
+      builder: (_) => _PlaylistScreen(playlistId: id, name: name, player: player),
     ));
+  }
+}
+
+class _PlaylistScreen extends StatefulWidget {
+  final String playlistId;
+  final String name;
+  final PlayerService player;
+  const _PlaylistScreen({required this.playlistId, required this.name, required this.player});
+
+  @override
+  State<_PlaylistScreen> createState() => _PlaylistScreenState();
+}
+
+class _PlaylistScreenState extends State<_PlaylistScreen> {
+  List<Track> _tracks = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final tracks = await context.read<AppState>().playlistTracks(widget.playlistId);
+    if (!mounted) return;
+    setState(() {
+      _tracks = tracks;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.name)),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _tracks.isEmpty
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text('No tracks in this playlist yet.\nSave tracks from the feed.', textAlign: TextAlign.center, style: TextStyle(color: LXColors.muted)),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView.separated(
+                    itemCount: _tracks.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1, color: LXColors.border),
+                    itemBuilder: (c, i) {
+                      final t = _tracks[i];
+                      return ListTile(
+                        leading: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            gradient: const LinearGradient(colors: [LXColors.electricBlue, LXColors.electricIndigo]),
+                          ),
+                          child: const Icon(Icons.music_note, color: Colors.white),
+                        ),
+                        title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700, color: LXColors.text)),
+                        subtitle: Text(t.artistName, style: const TextStyle(color: LXColors.muted)),
+                        trailing: IconButton(
+                          tooltip: 'Remove from playlist',
+                          onPressed: () async {
+                            await app.removeFromPlaylist(widget.playlistId, t.id);
+                            if (mounted) await _load();
+                          },
+                          icon: const Icon(Icons.remove_circle_outline, color: LXColors.muted),
+                        ),
+                        onTap: () {
+                          app.recordPlay(t);
+                          widget.player.playTrack(t, list: _tracks, at: i);
+                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: widget.player, child: PlayerScreen(track: t))));
+                        },
+                      );
+                    },
+                  ),
+                ),
+    );
   }
 }
 
@@ -267,10 +430,13 @@ class _ProfileHero extends StatelessWidget {
                 icon: const Icon(Icons.settings_outlined, size: 18),
                 label: const Text('Settings'),
               ),
-              OutlinedButton(
-                onPressed: onSignOut,
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38)),
-                child: const Icon(Icons.logout, size: 18),
+              Tooltip(
+                message: 'Sign out',
+                child: OutlinedButton(
+                  onPressed: onSignOut,
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38)),
+                  child: const Icon(Icons.logout, size: 18),
+                ),
               ),
             ],
           ),
@@ -309,16 +475,15 @@ class _TrackCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: ListTile(
-        leading: Container(width: 46, height: 46, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0xFF3B82F6), Color(0xFF8B5CF6)])), child: const Icon(Icons.music_note, color: Colors.white)),
-        title: Text(track.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        leading: Container(width: 46, height: 46, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [LXColors.electricBlue, LXColors.electricIndigo])), child: const Icon(Icons.music_note, color: Colors.white)),
+        title: Text(track.title, style: const TextStyle(fontWeight: FontWeight.w700, color: LXColors.text)),
         subtitle: Text('${track.genre?.isNotEmpty == true ? track.genre : 'Original'} · ${track.plays} plays', style: const TextStyle(color: LXColors.muted)),
-        trailing: IconButton(
-          icon: const Icon(Icons.play_circle_fill, color: LXColors.electricBlue),
-          onPressed: () {
-            player.playTrack(track, list: [track], at: 0);
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: player, child: PlayerScreen(track: track))));
-          },
-        ),
+        trailing: const Icon(Icons.play_circle_fill, color: LXColors.electricBlue),
+        onTap: () {
+          context.read<AppState>().recordPlay(track);
+          player.playTrack(track, list: [track], at: 0);
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: player, child: PlayerScreen(track: track))));
+        },
       ),
     );
   }
@@ -328,7 +493,7 @@ class _SectionTitle extends StatelessWidget {
   final String text;
   const _SectionTitle(this.text);
   @override
-  Widget build(BuildContext context) => Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800));
+  Widget build(BuildContext context) => Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: LXColors.text));
 }
 
 class _EmptyState extends StatelessWidget {
@@ -345,7 +510,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(children: [
         Icon(icon, color: LXColors.muted, size: 30),
         const SizedBox(height: 10),
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: LXColors.text)),
         const SizedBox(height: 6),
         Text(subtitle, style: const TextStyle(color: LXColors.muted, fontSize: 12), textAlign: TextAlign.center),
       ]),

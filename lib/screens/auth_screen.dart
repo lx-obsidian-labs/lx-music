@@ -19,6 +19,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final password = TextEditingController();
   String? msg;
   bool busy = false;
+  bool googleBusy = false;
   bool obscure = true;
 
   @override
@@ -66,6 +67,35 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> resetPassword() async {
+    final emailText = email.text.trim();
+    if (emailText.isEmpty || !emailText.contains('@')) {
+      setState(() => msg = 'Enter your email first, then tap Forgot password.');
+      return;
+    }
+    setState(() { busy = true; msg = null; });
+    final app = context.read<AppState>();
+    final sent = await app.resetPassword(emailText);
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      msg = sent ? 'Password reset email sent to $emailText.' : (app.error ?? 'Could not send password reset email.');
+    });
+  }
+
+  Future<void> signInWithGoogle() async {
+    if (busy || googleBusy) return;
+    setState(() { googleBusy = true; msg = null; });
+    final error = await context.read<AppState>().signInWithGoogle();
+    if (!mounted) return;
+    setState(() => googleBusy = false);
+    if (error != null) {
+      setState(() => msg = error);
+    } else {
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const HomeShell()));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -80,7 +110,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 children: [
                   Container(
                     width: 56, height: 56,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: const LinearGradient(colors: [Color(0xFF2E6BFF), Color(0xFF7A5CFF)])),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: const LinearGradient(colors: [LXColors.electricBlue, LXColors.electricIndigo])),
                     child: const Icon(Icons.graphic_eq_rounded, color: Colors.white),
                   ),
                   const SizedBox(height: 16),
@@ -130,32 +160,34 @@ class _AuthScreenState extends State<AuthScreen> {
                     Padding(padding: const EdgeInsets.only(top: 8), child: Text(msg!, style: const TextStyle(color: LXColors.danger))),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: busy ? null : submit,
+                    onPressed: (busy || googleBusy) ? null : submit,
                     child: busy
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : Text(isLogin ? 'Sign in' : 'Create account'),
                   ),
-                  TextButton(
-                    onPressed: busy ? null : () async {
-                      final error = await context.read<AppState>().signInWithGoogle();
-                      if (error != null) {
-                        setState(() => msg = error);
-                      } else {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(builder: (_) => const HomeShell()),
-                        );
-                      }
-                    },
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.g_mobiledata, size: 28),
-                        SizedBox(width: 8),
-                        Text('Continue with Google', style: TextStyle(fontSize: 18)),
-                      ],
+                  if (isLogin)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: (busy || googleBusy) ? null : resetPassword,
+                        child: const Text('Forgot password?'),
+                      ),
                     ),
+                  OutlinedButton(
+                    onPressed: (busy || googleBusy) ? null : signInWithGoogle,
+                    child: googleBusy
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.g_mobiledata, size: 28),
+                              SizedBox(width: 8),
+                              Text('Continue with Google', style: TextStyle(fontSize: 16)),
+                            ],
+                          ),
                   ),
-                  const Divider(height: 1, color: LXColors.muted),
+                  const Divider(height: 24, color: LXColors.border),
                   const SizedBox(height: 12),
                   TextButton(
                     onPressed: busy ? null : () => setState(() { isLogin = !isLogin; msg = null; }),

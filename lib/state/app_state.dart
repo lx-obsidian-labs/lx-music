@@ -1,5 +1,7 @@
 ﻿import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import 'dart:io';
@@ -10,6 +12,7 @@ import '../services/scan_service.dart';
 class AppState extends ChangeNotifier {
   final db = AppDb.instance;
   final _uuid = const Uuid();
+  StreamSubscription<User?>? _authSub;
   AppUser? currentUser;
   List<Track> feed = [];
   List<Track> myTracks = [];
@@ -20,22 +23,48 @@ class AppState extends ChangeNotifier {
     await db.db;
     currentUser = null;
     try {
-      final authState = await FirebaseAuth.instance.authStateChanges().first.timeout(
-        const Duration(milliseconds: 4000),
-        onTimeout: () => null,
-      );
-      final user = authState ?? FirebaseAuth.instance.currentUser;
+      final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
-        currentUser = await db.syncFirebaseUser(id: user.uid, email: user.email ?? '', displayName: user.displayName);
+        currentUser = await db.syncFirebaseUser(
+          id: user.uid,
+          email: user.email ?? '',
+          displayName: user.displayName,
+        );
         await refresh();
       }
+      _authSub ??= FirebaseAuth.instance.authStateChanges().listen((user) async {
+        if (user == null) {
+          currentUser = null;
+          feed = [];
+          myTracks = [];
+          notifyListeners();
+          return;
+        }
+        try {
+          final synced = await db.syncFirebaseUser(
+            id: user.uid,
+            email: user.email ?? '',
+            displayName: user.displayName,
+          );
+          if (currentUser?.id != synced.id) {
+            currentUser = synced;
+            await refresh();
+          }
+        } catch (e) {
+          debugPrint('LX Music auth sync failed: $e');
+        }
+      });
     } catch (e) {
-      // Keep the app usable when Firebase is unavailable; authentication
-      // actions can report their own errors from the sign-in screen.
       error = 'Authentication is temporarily unavailable. You can retry after launch.';
       debugPrint('LX Music auth startup failed: $e');
     }
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 
   Future<bool> register(String email, String username, String password, String displayName, bool artist) async {
@@ -56,9 +85,16 @@ class AppState extends ChangeNotifier {
         notifyListeners();
         return false;
       }
-      currentUser = await db.register(id: uid, email: e, username: u, displayName: n, isArtist: artist);
-      await refresh();
-      return true;
+      try {
+        currentUser = await db.register(id: uid, email: e, username: u, displayName: n, isArtist: artist);
+        await refresh();
+        return true;
+      } catch (_) {
+        try { await cred.user?.delete(); } catch (_) {}
+        error = 'That username is already taken. Choose another.';
+        notifyListeners();
+        return false;
+      }
     } on FirebaseAuthException catch (e2) {
       error = _mapAuthError(e2, isLogin: false);
       notifyListeners();
@@ -127,7 +163,7 @@ class AppState extends ChangeNotifier {
       case 'invalid-password':
         return isLogin ? 'Invalid email or password.' : 'Could not create account. Please check the password.';
       case 'operation-not-allowed':
-        return 'Email/password sign-in is not enabled for this project yet. Enable Email/Password in Firebase Console > Authentication.';
+        return 'Email/password sign-in is not enabled for this project yet.';
       case 'user-disabled':
         return 'This account is disabled.';
       case 'network-request-failed':
@@ -140,7 +176,8 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await FirebaseAuth.instance.signOut();
+    try { await GoogleSignIn().signOut(); } catch (_) {}
+    try { await FirebaseAuth.instance.signOut(); } catch (_) {}
     currentUser = null;
     feed = [];
     myTracks = [];
@@ -152,6 +189,7 @@ class AppState extends ChangeNotifier {
     if (currentUser != null) {
       return 'Sign out first before signing in with Google.';
     }
+    error = null;
     try {
       final googleUser = await GoogleSignIn().signIn();
       if (googleUser == null) {
@@ -163,20 +201,22 @@ class AppState extends ChangeNotifier {
         accessToken: googleAuth.accessToken,
       );
       await FirebaseAuth.instance.signInWithCredential(cred);
-      final authState = await FirebaseAuth.instance.authStateChanges().first.timeout(
-        const Duration(milliseconds: 4000),
-        onTimeout: () => null,
-      );
-      final user = authState ?? FirebaseAuth.instance.currentUser;
+      final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
         currentUser = await db.syncFirebaseUser(id: user.uid, email: user.email ?? '', displayName: user.displayName);
         await refresh();
       }
+      error = null;
+      notifyListeners();
       return null;
     } on FirebaseAuthException catch (e) {
-      return _mapAuthError(e, isLogin: true);
+      error = _mapAuthError(e, isLogin: true);
+      notifyListeners();
+      return error;
     } catch (_) {
-      return 'Could not sign in with Google. Try again.';
+      error = 'Could not sign in with Google. Try again.';
+      notifyListeners();
+      return error;
     }
   }
 
@@ -184,10 +224,16 @@ class AppState extends ChangeNotifier {
     if (currentUser == null) return;
     loading = true;
     notifyListeners();
-    feed = await db.allApprovedForFeed();
-    myTracks = await db.tracksByOwner(currentUser!.id);
-    loading = false;
-    notifyListeners();
+    try {
+      feed = await db.allApprovedForFeed();
+      myTracks = await db.tracksByOwner(currentUser!.id);
+    } catch (e) {
+      error = 'Could not load music. Please try again.';
+      debugPrint('LX Music refresh failed: $e');
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
   }
 
   Future<void> updateProfile({String? displayName}) async {
@@ -282,17 +328,23 @@ class AppState extends ChangeNotifier {
 
   Future<int> followerCount(String artistProfileId) => db.followerCount(artistProfileId);
 
-  Future<void> addComment(Track t, String text) async {
-    if (currentUser == null || text.trim().isEmpty) return;
-    await db.addComment(Comment(
-      id: _uuid.v4(),
-      trackId: t.id,
-      userId: currentUser!.id,
-      username: currentUser!.username,
-      text: text.trim(),
-      createdAt: DateTime.now(),
-    ));
-    notifyListeners();
+  Future<bool> addComment(Track t, String text) async {
+    if (currentUser == null || text.trim().isEmpty) return false;
+    try {
+      await db.addComment(Comment(
+        id: _uuid.v4(),
+        trackId: t.id,
+        userId: currentUser!.id,
+        username: currentUser!.username,
+        text: text.trim(),
+        createdAt: DateTime.now(),
+      ));
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('LX Music add comment failed: $e');
+      return false;
+    }
   }
 
   Future<List<Comment>> comments(Track t) => db.commentsForTrack(t.id);
@@ -303,11 +355,22 @@ class AppState extends ChangeNotifier {
     await db.recordPlay(currentUser!.id, t.id);
   }
 
-  Future<void> createPlaylist(String name) async {
-    if (currentUser == null) return;
+  Future<String?> createPlaylist(String name) async {
+    if (currentUser == null) return null;
     final clean = name.trim();
-    if (clean.isEmpty) return;
-    await db.createPlaylist(currentUser!.id, clean);
+    if (clean.isEmpty) return null;
+    final id = await db.createPlaylist(currentUser!.id, clean);
+    notifyListeners();
+    return id;
+  }
+
+  Future<void> deletePlaylist(String id) async {
+    await db.deletePlaylist(id);
+    notifyListeners();
+  }
+
+  Future<void> removeFromPlaylist(String playlistId, String trackId) async {
+    await db.removeTrackFromPlaylist(playlistId, trackId);
     notifyListeners();
   }
 
@@ -325,6 +388,12 @@ class AppState extends ChangeNotifier {
   Future<List<Map<String, Object?>>> notifications() async {
     if (currentUser == null) return [];
     return db.notificationsForUser(currentUser!.id);
+  }
+
+  Future<void> markNotificationsRead() async {
+    if (currentUser == null) return;
+    await db.markNotificationsRead(currentUser!.id);
+    notifyListeners();
   }
 
   Future<List<Track>> search(String q) => db.searchTracks(q);

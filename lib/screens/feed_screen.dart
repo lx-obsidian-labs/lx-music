@@ -9,16 +9,36 @@ import 'player_screen.dart';
 
 class FeedScreen extends StatefulWidget {
   final PlayerService player;
-  const FeedScreen({super.key, required this.player});
+  final VoidCallback? onUploadTap;
+  const FeedScreen({super.key, required this.player, this.onUploadTap});
+
   @override
   State<FeedScreen> createState() => _FeedScreenState();
 }
 
 class _FeedScreenState extends State<FeedScreen> {
+  String? _playedId;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => context.read<AppState>().refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoPlayInitial());
+  }
+
+  void _autoPlayInitial() {
+    final app = context.read<AppState>();
+    final tracks = app.feed;
+    if (tracks.isEmpty || widget.player.current != null) return;
+    _playAt(tracks, 0, app);
+  }
+
+  void _playAt(List<Track> tracks, int i, AppState app) {
+    final t = tracks[i];
+    widget.player.playTrack(t, list: tracks, at: i);
+    if (_playedId != t.id) {
+      _playedId = t.id;
+      app.recordPlay(t);
+    }
   }
 
   @override
@@ -36,27 +56,31 @@ class _FeedScreenState extends State<FeedScreen> {
           ),
         ],
       ),
-      body: tracks.isEmpty
-          ? const _EmptyFeed()
-          : PageView.builder(
-              scrollDirection: Axis.vertical,
-              itemCount: tracks.length,
-              onPageChanged: (i) {
-                final t = tracks[i];
-                widget.player.playTrack(t, list: tracks, at: i);
-                app.recordPlay(t);
-              },
-              itemBuilder: (context, i) {
-                final t = tracks[i];
-                return _FeedCard(track: t, player: widget.player, tracks: tracks, index: i);
-              },
-            ),
+      body: app.loading && tracks.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : tracks.isEmpty
+              ? _EmptyFeed(onUploadTap: widget.onUploadTap)
+              : PageView.builder(
+                  scrollDirection: Axis.vertical,
+                  itemCount: tracks.length,
+                  onPageChanged: (i) => _playAt(tracks, i, app),
+                  itemBuilder: (context, i) => _FeedCard(
+                    key: ValueKey(tracks[i].id),
+                    track: tracks[i],
+                    player: widget.player,
+                    tracks: tracks,
+                    index: i,
+                    onPlay: () => _playAt(tracks, i, app),
+                  ),
+                ),
     );
   }
 }
 
 class _EmptyFeed extends StatelessWidget {
-  const _EmptyFeed();
+  final VoidCallback? onUploadTap;
+  const _EmptyFeed({this.onUploadTap});
+
   @override
   Widget build(BuildContext context) {
     return Center(
@@ -64,16 +88,24 @@ class _EmptyFeed extends StatelessWidget {
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(Icons.music_note_rounded, size: 72, color: LXColors.electricBlue),
-            SizedBox(height: 16),
-            Text('No music yet', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-            SizedBox(height: 8),
-            Text(
-              'When creators upload owned music, it appears here in a vertical discovery feed. Be the first to share original sound from the Upload tab.',
+          children: [
+            const Icon(Icons.music_note_rounded, size: 72, color: LXColors.electricBlue),
+            const SizedBox(height: 16),
+            const Text('No music yet', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: LXColors.text)),
+            const SizedBox(height: 8),
+            const Text(
+              'When creators upload owned music, it appears here in a vertical discovery feed. Be the first to share original sound.',
               textAlign: TextAlign.center,
               style: TextStyle(color: LXColors.muted, height: 1.4),
             ),
+            if (onUploadTap != null) ...[
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: onUploadTap,
+                icon: const Icon(Icons.upload_rounded),
+                label: const Text('Upload first track'),
+              ),
+            ],
           ],
         ),
       ),
@@ -81,16 +113,56 @@ class _EmptyFeed extends StatelessWidget {
   }
 }
 
-class _FeedCard extends StatelessWidget {
+class _FeedCard extends StatefulWidget {
   final Track track;
   final PlayerService player;
   final List<Track> tracks;
   final int index;
-  const _FeedCard({required this.track, required this.player, required this.tracks, required this.index});
+  final VoidCallback onPlay;
+  const _FeedCard({
+    super.key,
+    required this.track,
+    required this.player,
+    required this.tracks,
+    required this.index,
+    required this.onPlay,
+  });
+
+  @override
+  State<_FeedCard> createState() => _FeedCardState();
+}
+
+class _FeedCardState extends State<_FeedCard> {
+  Future<bool>? _liked;
+  Future<bool>? _following;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = context.read<AppState>();
+    _liked ??= app.isLiked(widget.track);
+    _following ??= app.isFollowingArtist(widget.track.artistProfileId);
+  }
+
+  Future<void> _toggleLike(AppState app) async {
+    await app.toggleLike(widget.track);
+    if (!mounted) return;
+    setState(() => _liked = app.isLiked(widget.track));
+  }
+
+  Future<void> _toggleFollow(AppState app) async {
+    await app.toggleFollowArtist(widget.track.artistProfileId);
+    if (!mounted) return;
+    setState(() => _following = app.isFollowingArtist(widget.track.artistProfileId));
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final t = widget.track;
+    final player = widget.player;
+    final isCurrent = player.current?.id == t.id;
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -104,60 +176,91 @@ class _FeedCard extends StatelessWidget {
           ),
         ),
         Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 240,
-                  height: 240,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(32),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF3B82F6), Color(0x8B5CF6)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+          child: LayoutBuilder(
+            builder: (context, constraints) => Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 220,
+                    height: 220,
+                    constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.38),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(30),
+                      gradient: const LinearGradient(
+                        colors: [LXColors.electricBlue, LXColors.electricIndigo],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: LXColors.electricBlue.withValues(alpha: 0.28),
+                          blurRadius: 36,
+                          offset: const Offset(0, 18),
+                        ),
+                      ],
                     ),
-                    boxShadow: const [BoxShadow(color: Color(0x333B82F6), blurRadius: 40, offset: Offset(0, 20))],
+                    child: const Icon(Icons.album_rounded, size: 110, color: Colors.white70),
                   ),
-                  child: const Icon(Icons.album_rounded, size: 120, color: Colors.white70),
-                ),
-                const SizedBox(height: 24),
-                Text(track.title, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800), textAlign: TextAlign.center),
-                const SizedBox(height: 6),
-                Text(track.artistName, style: const TextStyle(color: LXColors.muted, fontSize: 16)),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(color: LXColors.surface2, borderRadius: BorderRadius.circular(20), border: Border.all(color: LXColors.border)),
-                  child: Text(track.genre?.isNotEmpty == true ? track.genre! : 'Original', style: const TextStyle(color: LXColors.muted, fontSize: 12)),
-                ),
-              ],
+                  const SizedBox(height: 20),
+                  Text(
+                    t.title,
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: LXColors.text),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(t.artistName, style: const TextStyle(color: LXColors.muted, fontSize: 16)),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: LXColors.surface2,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: LXColors.border),
+                    ),
+                    child: Text(
+                      t.genre?.isNotEmpty == true ? t.genre! : 'Original',
+                      style: const TextStyle(color: LXColors.muted, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
         Positioned(
-          right: 16,
-          bottom: 120,
+          right: 10,
+          bottom: 110,
           child: Column(
             children: [
               FutureBuilder<bool>(
-                future: app.isLiked(track),
+                future: _liked,
                 builder: (c, s) {
                   final liked = s.data == true;
-                  return _Action(icon: liked ? Icons.favorite : Icons.favorite_border, label: 'Like', color: liked ? LXColors.danger : Colors.white, onTap: () => app.toggleLike(track));
+                  return _Action(
+                    icon: liked ? Icons.favorite : Icons.favorite_border,
+                    label: 'Like',
+                    color: liked ? LXColors.danger : Colors.white,
+                    onTap: () => _toggleLike(app),
+                  );
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               FutureBuilder<bool>(
-                future: app.isFollowingArtist(track.artistProfileId),
+                future: _following,
                 builder: (c, s) {
                   final f = s.data == true;
-                  return _Action(icon: f ? Icons.person_remove : Icons.person_add_alt_1, label: f ? 'Following' : 'Follow', onTap: () => app.toggleFollowArtist(track.artistProfileId));
+                  return _Action(
+                    icon: f ? Icons.person_remove : Icons.person_add_alt_1,
+                    label: f ? 'Following' : 'Follow',
+                    onTap: () => _toggleFollow(app),
+                  );
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               _Action(
                 icon: Icons.mode_comment_outlined,
                 label: 'Comment',
@@ -165,51 +268,66 @@ class _FeedCard extends StatelessWidget {
                   context: context,
                   isScrollControlled: true,
                   backgroundColor: LXColors.surface,
-                  builder: (_) => ChangeNotifierProvider.value(value: app, child: CommentsSheet(track: track)),
+                  builder: (_) => ChangeNotifierProvider.value(value: app, child: CommentsSheet(track: t)),
                 ),
               ),
-              const SizedBox(height: 16),
-              _Action(icon: Icons.playlist_add, label: 'Save', onTap: () => _addToPlaylist(context, app, track)),
+              const SizedBox(height: 12),
+              _Action(icon: Icons.playlist_add, label: 'Save', onTap: () => _addToPlaylist(context, app, t)),
             ],
           ),
         ),
         Positioned(
           left: 16,
-          right: 90,
-          bottom: 28,
+          right: 84,
+          bottom: 24,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Row(children: [const Icon(Icons.verified, color: LXColors.electricBlue, size: 18), const SizedBox(width: 6), Flexible(child: Text(track.artistName, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis))]),
+              Text(
+                '@${t.artistName}',
+                style: const TextStyle(fontWeight: FontWeight.w700, color: LXColors.text),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               const SizedBox(height: 6),
-              Text(track.description?.isNotEmpty == true ? track.description! : 'Original music on LX Music. Owned or licensed upload.', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LXColors.muted)),
-              const SizedBox(height: 10),
-              Row(children: [
-                IconButton(
-                  tooltip: 'Play',
-                  onPressed: () { player.playTrack(track, list: tracks, at: index); app.recordPlay(track); },
-                  icon: const Icon(Icons.play_arrow_rounded, color: LXColors.electricBlue),
-                ),
-                IconButton(
-                  tooltip: player.playing && player.current?.id == track.id ? 'Pause' : 'Play',
-                  onPressed: () {
-                    if (player.current?.id == track.id) {
-                      player.toggle();
-                    } else {
-                      player.playTrack(track, list: tracks, at: index);
-                      app.recordPlay(track);
-                    }
-                  },
-                  icon: Icon(player.playing && player.current?.id == track.id ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, color: LXColors.electricBlue),
-                ),
-                IconButton(
-                  tooltip: 'Open player',
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: player, child: PlayerScreen(track: track)))),
-                  icon: const Icon(Icons.open_in_full_rounded, color: LXColors.electricBlue),
-                ),
-                const Spacer(),
-                Text('${track.plays} plays', style: const TextStyle(color: LXColors.muted, fontSize: 12)),
-              ]),
+              Text(
+                t.description?.isNotEmpty == true ? t.description! : 'Original music on LX Music.',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: LXColors.muted),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: isCurrent && player.playing ? 'Pause' : 'Play',
+                    onPressed: () {
+                      if (isCurrent) {
+                        player.toggle();
+                      } else {
+                        widget.onPlay();
+                      }
+                    },
+                    icon: Icon(
+                      isCurrent && player.playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
+                      color: LXColors.electricBlue,
+                      size: 36,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Open player',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ChangeNotifierProvider.value(value: player, child: PlayerScreen(track: t)),
+                      ),
+                    ),
+                    icon: const Icon(Icons.open_in_full_rounded, color: LXColors.muted),
+                  ),
+                  const Spacer(),
+                  Text('${t.plays} plays', style: const TextStyle(color: LXColors.muted, fontSize: 12)),
+                ],
+              ),
             ],
           ),
         ),
@@ -230,12 +348,12 @@ class _FeedCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Save to playlist', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              const Text('Save to playlist', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: LXColors.text)),
               const SizedBox(height: 8),
               if (pls.isEmpty)
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('No playlists yet. Create one from your Profile.', style: TextStyle(color: LXColors.muted)),
+                  padding: EdgeInsets.symmetric(vertical: 10),
+                  child: Text('Create a playlist to start saving tracks.', style: TextStyle(color: LXColors.muted)),
                 ),
               ...pls.map((p) => ListTile(
                   leading: const Icon(Icons.queue_music_rounded, color: LXColors.electricBlue),
@@ -243,14 +361,65 @@ class _FeedCard extends StatelessWidget {
                   onTap: () async {
                     await app.addToPlaylist(p['id'] as String, track.id);
                     if (c.mounted) Navigator.pop(c);
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Added to ${p['name']}')));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Added to ${p['name']}')));
+                    }
                   },
                 )),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final name = await _showCreatePlaylistDialog(c);
+                    if (name == null) return;
+                    final id = await app.createPlaylist(name);
+                    if (id != null) await app.addToPlaylist(id, track.id);
+                    if (c.mounted) Navigator.pop(c);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(id != null ? 'Playlist created and track saved' : 'Could not create playlist')),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.add),
+                  label: const Text('Create new playlist'),
+                ),
+              ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  static Future<String?> _showCreatePlaylistDialog(BuildContext context) async {
+    final controller = TextEditingController();
+    try {
+      return await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+          backgroundColor: LXColors.surface2,
+          title: const Text('New playlist', style: TextStyle(color: LXColors.text)),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: 'Playlist name'),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (v) => Navigator.pop(c, v.trim().isEmpty ? null : v.trim()),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, controller.text.trim().isEmpty ? null : controller.text.trim()),
+              child: const Text('Create'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
   }
 }
 
@@ -260,14 +429,21 @@ class _Action extends StatelessWidget {
   final VoidCallback onTap;
   final Color color;
   const _Action({required this.icon, required this.label, required this.onTap, this.color = Colors.white});
+
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Column(children: [Icon(icon, color: color, size: 30), const SizedBox(height: 4), Text(label, style: const TextStyle(fontSize: 11, color: LXColors.muted))]),
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 30),
+            const SizedBox(height: 4),
+            Text(label, style: const TextStyle(fontSize: 11, color: LXColors.muted)),
+          ],
+        ),
       ),
     );
   }

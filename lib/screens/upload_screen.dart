@@ -54,6 +54,7 @@ class _UploadScreenState extends State<UploadScreen> {
       type: FileType.custom,
       allowedExtensions: ['mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg'],
     );
+    if (!mounted) return;
     if (res != null && res.files.single.path != null) {
       final f = File(res.files.single.path!);
       final size = await f.length();
@@ -129,7 +130,11 @@ class _UploadScreenState extends State<UploadScreen> {
           OutlinedButton.icon(
             onPressed: busy ? null : pick,
             icon: const Icon(Icons.audio_file_outlined),
-            label: Text(fileName ?? 'Select audio file (mp3/m4a/wav/flac/aac/ogg)'),
+            label: Text(
+              fileName ?? 'Select audio file (mp3/m4a/wav/flac/aac/ogg)',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           if (fileName != null && fileSize != null)
             Padding(

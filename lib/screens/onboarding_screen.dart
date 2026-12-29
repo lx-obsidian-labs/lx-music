@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme.dart';
 import 'auth_screen.dart';
+import 'home_shell.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
+
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
@@ -24,7 +26,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       title: 'Upload Your Sound',
       body: 'Share your own music with the world. Record, add metadata and rights declaration, then scan to publish to the catalog and your artist profile.',
       icon: Icons.upload_outlined,
-      color: Color(0x8B5CF6),
+      color: Color(0xFF8B5CF6),
     ),
     OnboardingPage(
       title: 'Build Your Profile',
@@ -61,22 +63,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: PageView(
-              controller: _controller,
-              children: _pages.map((page) => page).toList(),
-              onPageChanged: (index) {
-                setState(() => _currentPage = index);
-              },
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: PageView(
+                controller: _controller,
+                children: _pages,
+                onPageChanged: (index) => setState(() => _currentPage = index),
+              ),
             ),
-          ),
-          const SizedBox(height: 24),
-          _buildDotIndicator(),
-          const SizedBox(height: 32),
-          _buildActionButtons(),
-        ],
+            const SizedBox(height: 24),
+            _buildDotIndicator(),
+            const SizedBox(height: 32),
+            _buildActionButtons(),
+            const SizedBox(height: 16),
+          ],
+        ),
       ),
     );
   }
@@ -105,14 +108,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (_currentPage > 0)
-          TextButton(
-            onPressed: () {
-              _controller.jumpToPage(0);
-              setState(() => _currentPage = 0);
-            },
-            child: const Text('Skip'),
-          ),
+        TextButton(
+          onPressed: _finishOnboarding,
+          child: const Text('Skip'),
+        ),
         const SizedBox(width: 8),
         ElevatedButton(
           onPressed: _nextPage,
@@ -124,6 +123,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           child: _currentPage < _pages.length - 1
               ? const Text('Next')
+              : _currentPage == 0
+              ? const Text('Start as Guest')
               : const Text('Get Started'),
         ),
       ],
@@ -137,6 +138,7 @@ class OnboardingPage extends StatelessWidget {
   final IconData icon;
   final Color color;
   const OnboardingPage({
+    super.key,
     required this.title,
     required this.body,
     required this.icon,
@@ -147,7 +149,7 @@ class OnboardingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(28, 64, 28, 28),
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [Color(0xFF0B0B0F), Color(0xFF171B2C), Color(0xFF101016)],
@@ -169,11 +171,28 @@ class OnboardingPage extends StatelessWidget {
             child: Icon(icon, color: Colors.white, size: 76),
           ),
           const SizedBox(height: 48),
-          Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 28, height: 1.15, fontWeight: FontWeight.w900, letterSpacing: -0.6)),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 28,
+              height: 1.15,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.6,
+            ),
+          ),
           const SizedBox(height: 16),
-          Text(body, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFADB4C8), fontSize: 15, height: 1.65)),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: LXColors.muted, fontSize: 15, height: 1.65),
+          ),
           const SizedBox(height: 36),
-          const Text('LX MUSIC  •  LX OBSIDIAN LABS', style: TextStyle(color: Color(0xFF7885A8), fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w800)),
+          const Text(
+            'LX MUSIC  •  LX OBSIDIAN LABS',
+            style: TextStyle(color: LXColors.textMuted, fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w800),
+          ),
         ],
       ),
     );

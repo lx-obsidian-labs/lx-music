@@ -11,13 +11,22 @@ const { connect, getDb } = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+const jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret || jwtSecret.length < 32) {
+  console.error('FATAL: JWT_SECRET must be set and be at least 32 characters long');
+  process.exit(1);
+}
+const JWT_SECRET = jwtSecret;
 
 if (!fs.existsSync(process.env.UPLOAD_DIR || './storage/uploads')) {
   fs.mkdirSync(process.env.UPLOAD_DIR || './storage/uploads', { recursive: true });
 }
 
-app.use(cors());
+app.use(cors({
+  origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
