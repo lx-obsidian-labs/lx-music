@@ -250,24 +250,23 @@ class _ProfileHero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
             children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onEdit,
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38)),
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: const Text('Edit name'),
-                ),
+              OutlinedButton.icon(
+                onPressed: onEdit,
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38)),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Edit name'),
               ),
-              const SizedBox(width: 10),
               OutlinedButton.icon(
                 onPressed: onSettings,
                 style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38)),
                 icon: const Icon(Icons.settings_outlined, size: 18),
                 label: const Text('Settings'),
               ),
-              const SizedBox(width: 8),
               OutlinedButton(
                 onPressed: onSignOut,
                 style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38)),
