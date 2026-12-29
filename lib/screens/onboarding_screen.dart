@@ -34,6 +34,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
   ];
 
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   void _nextPage() {
     if (_currentPage < _pages.length - 1) {
       _controller.nextPage(
