@@ -1,11 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../screens/auth_screen.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _notifications = true;
+  @override
+  void initState() {
+    super.initState();
+    _loadPreferences();
+  }
+  Future<void> _loadPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) setState(() => _notifications = prefs.getBool('lx_notifications_enabled') ?? true);
+  }
+  Future<void> _setNotifications(bool value) async {
+    setState(() => _notifications = value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('lx_notifications_enabled', value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +73,14 @@ class SettingsScreen extends StatelessWidget {
             subtitle: const Text('Change your password'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Coming soon')));
+              final email = u?.email;
+              if (email == null || email.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No account email is available.')));
+                return;
+              }
+              final error = await app.resetPassword(email);
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error ?? 'Password reset email sent to $email.')));
             },
           ),
           ListTile(
@@ -61,7 +89,7 @@ class SettingsScreen extends StatelessWidget {
             subtitle: const Text('Currently enabled'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Google Sign-In is always enabled')));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Google sign-in is available on the sign-in screen.')));
             },
           ),
           const Divider(height: 1),
@@ -75,9 +103,6 @@ class SettingsScreen extends StatelessWidget {
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () {
               Navigator.pop(context);
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Use Edit profile in your account screen')));
-              }
             },
           ),
           const Divider(height: 1),
@@ -89,9 +114,9 @@ class SettingsScreen extends StatelessWidget {
             title: const Text('New upload notifications'),
             subtitle: const Text('Get notified when artists you follow upload new music'),
             trailing: Switch(
-              value: true,
+              value: _notifications,
               activeColor: LXColors.electricBlue,
-              onChanged: (_) {},
+              onChanged: _setNotifications,
             ),
           ),
           const Divider(height: 1),
