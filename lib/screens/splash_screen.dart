@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'onboarding_screen.dart';
 import '../state/app_state.dart';
 import 'auth_screen.dart';
 import 'home_shell.dart';
@@ -14,11 +16,18 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(milliseconds: 1600), () {
-      final app = context.read<AppState>();
-      final next = app.currentUser == null ? const AuthScreen() : const HomeShell();
-      if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => next));
-    });
+    Timer(const Duration(milliseconds: 1600), _continueFromSplash);
+  }
+
+  Future<void> _continueFromSplash() async {
+    final app = context.read<AppState>();
+    final prefs = await SharedPreferences.getInstance();
+    final seen = prefs.getBool('lx_onboarding_complete') ?? false;
+    if (!mounted) return;
+    final Widget next = app.currentUser != null
+        ? const HomeShell()
+        : (seen ? const AuthScreen() : const OnboardingScreen());
+    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => next));
   }
   @override
   Widget build(BuildContext context) {
