@@ -192,7 +192,8 @@ class AppDb {
     final plays = Sqflite.firstIntValue(await d.rawQuery('SELECT SUM(plays) FROM tracks WHERE owner_user_id = ?', [userId])) ?? 0;
     final ap = await artistProfileForUser(userId);
     final followers = ap == null ? 0 : await followerCount(ap['id'] as String);
+    final following = Sqflite.firstIntValue(await d.rawQuery('SELECT COUNT(*) FROM follows WHERE follower_id = ?', [userId])) ?? 0;
     final likes = Sqflite.firstIntValue(await d.rawQuery('SELECT COUNT(*) FROM likes l INNER JOIN tracks t ON t.id = l.track_id WHERE t.owner_user_id = ?', [userId])) ?? 0;
-    return {'tracks': tracks, 'plays': plays, 'followers': followers, 'likes': likes};
+    return {'tracks': tracks, 'plays': plays, 'followers': followers, 'following': following, 'likes': likes};
   }
 }
