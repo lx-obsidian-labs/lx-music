@@ -59,3 +59,7 @@ Backend configuration names are documented in backend/.env.example. Never commit
 
 ## Ownership and rights
 Maintained by **LX Obsidian Labs**. Music ownership remains with its rights holders. Before public launch, approve creator terms, distribution rights, takedown procedures, privacy notice, content moderation and licensing/royalty rules.
+
+## License
+
+Licensed under the [MIT License](LICENSE).
